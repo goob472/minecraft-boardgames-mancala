@@ -5,12 +5,10 @@
   "entity.mancala.cpu": "CPU",
   "key.categories.mancala": "Mancala",
   "key.mancala.toggle_view": "Toggle Board View",
-
   "message.mancala.seat_taken": "Someone is already sitting here",
   "message.mancala.in_progress": "A game is already in progress at this board",
   "message.mancala.wrong_seat": "Sit in your own chair to keep playing",
   "message.mancala.side_taken": "This side belongs to %s",
-
   "ui.mancala.waiting": "Waiting for Player %s to sit down...",
   "ui.mancala.sit_to_play": "Sit in a chair to play",
   "ui.mancala.play_cpu": "Play Against CPU",
@@ -41,9 +39,6 @@
   "ui.mancala.leave": "Leave Game",
   "ui.mancala.top_hint": "Click a pit on your side, or press 1-6, to play",
   "ui.mancala.chair_hint": "Press %s for the top-down view",
-  "ui.mancala.pit_tip": "%s marbles",
-  "ui.mancala.store_tip": "%s's store: %s",
-
   "event.mancala.first": "%s goes first",
   "event.mancala.extra_turn": "Extra turn for %s!",
   "event.mancala.capture": "%s captured %s marbles!",
@@ -53,5 +48,20 @@
   "event.mancala.bet_on": "Bet placed",
   "event.mancala.win": "Game over",
   "event.mancala.draw": "Draw",
-  "event.mancala.declined": "Bet declined"
+  "event.mancala.declined": "Bet declined",
+  "message.mancala.place_width": "The Mancala Board is two blocks wide: clear the block to the right.",
+  "message.mancala.place_table": "Place the Mancala Board on top of two solid blocks side by side.",
+  "message.mancala.place_height": "The table must be one block tall, standing on the ground.",
+  "message.mancala.place_chairs": "Leave a free spot on solid ground along both long sides of the table for the chairs.",
+  "mancala.configuration.title": "Mancala Settings",
+  "mancala.configuration.section.mancala.server.toml": "Server Settings",
+  "mancala.configuration.section.mancala.server.toml.title": "Mancala Server Settings",
+  "mancala.configuration.allowBets": "Allow Bets",
+  "mancala.configuration.maxBet": "Max Bet",
+  "mancala.configuration.sowTicks": "Sowing Speed (ticks per marble)",
+  "mancala.configuration.cpuStrength": "CPU Strength",
+  "mancala.configuration.cpuThinkTicks": "CPU Thinking Time (ticks)",
+  "mancala.configuration.awaySeconds": "Away Timeout (seconds)",
+  "itemGroup.mancala.board_games": "Board Games",
+  "block.mancala.chair_side": "Spruce Chair"
 }

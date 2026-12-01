@@ -80,7 +80,7 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
             a.cursor = be.cursor;
             a.start = now;
         }
-        float t = Math.min(1f, Math.max(0f, (now - a.start) / STEP_TICKS));
+        float t = Math.min(1f, Math.max(0f, (now - a.start) / Math.max(1, be.sowTicks)));
         boolean sowing = be.cursor >= 0;
         boolean stepping = sowing && a.prev >= 0;   // a marble was just dropped into be.cursor
         boolean dropping = stepping && t >= 0.5f;
@@ -124,8 +124,7 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         for (int slot = 0; slot < MancalaRules.SLOTS && be.phase == Phase.PLAYING; slot++) {
             if (MancalaRules.isStore(slot) || be.pits[slot] == 0) continue;   // empty pits show no number
             float[] p = BoardGeometry.labelPos(slot);
-            // toward the pit's right side as the viewer sees it, with a little padding before the edge
-            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0] + (viewSide == 0 ? 0.6f : -0.6f), p[1], viewSide, light);
+            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0], p[1], viewSide, light);   // centred on the pit
         }
 
         if (be.phase == Phase.PLAYING && be.bet > 0) {
@@ -147,7 +146,6 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.popPose();
     }
 
-    private static final float STEP_TICKS = 6f;                       // matches the server's sowing pace
     private static final float HAND_Y = BoardGeometry.TOP_Y + 1.0f;   // height the handful is carried at
 
     /** Client-side memory of the last sowing step per board, used to tween between server updates. */

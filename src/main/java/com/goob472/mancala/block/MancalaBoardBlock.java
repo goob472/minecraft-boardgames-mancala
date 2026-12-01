@@ -75,9 +75,39 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
         BlockPos pos = ctx.getClickedPos();
         BlockPos other = pos.relative(facing.getClockWise());
         Level level = ctx.getLevel();
-        if (!level.getWorldBorder().isWithinBounds(other) || !level.getBlockState(other).canBeReplaced(ctx)) return null;
-        if (!supported(level, pos) || !supported(level, other)) return null;
+        String problem = placementProblem(ctx, level, pos, other, facing);
+        if (problem != null) {
+            if (!level.isClientSide && ctx.getPlayer() != null) {
+                ctx.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable(problem)
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
+            return null;
+        }
         return defaultBlockState().setValue(FACING, facing).setValue(PART, Part.MAIN);
+    }
+
+    /**
+     * The board needs a 1x2 table that is one block tall (standing on the ground) with a free chair spot,
+     * on solid ground, on both long sides: a 3x2 area. Returns the message key for the first problem, or null.
+     */
+    private static String placementProblem(BlockPlaceContext ctx, Level level, BlockPos pos, BlockPos other, Direction facing) {
+        if (!level.getWorldBorder().isWithinBounds(other) || !level.getBlockState(other).canBeReplaced(ctx)) return "message.mancala.place_width";
+        for (BlockPos p : new BlockPos[]{pos, other}) {
+            if (!supported(level, p)) return "message.mancala.place_table";
+        }
+        for (BlockPos p : new BlockPos[]{pos, other}) {
+            BlockPos ground = p.below(2);
+            if (!level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)) return "message.mancala.place_height";
+        }
+        for (Direction side : new Direction[]{facing, facing.getOpposite()}) {
+            for (BlockPos p : new BlockPos[]{pos, other}) {
+                BlockPos chair = p.relative(side).below();
+                BlockPos floor = chair.below();
+                if (!level.getBlockState(chair).canBeReplaced() || !level.getBlockState(chair.above()).canBeReplaced()
+                        || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return "message.mancala.place_chairs";
+            }
+        }
+        return null;
     }
 
     private static boolean supported(LevelReader level, BlockPos pos) {
@@ -115,6 +145,12 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
                     .setValue(SpruceChairBlock.CUSHION, side == 0 ? SpruceChairBlock.Cushion.BLUE : SpruceChairBlock.Cushion.RED)
                     .setValue(SpruceChairBlock.LINKED, true);
             level.setBlock(p, chair, 3);
+            // The chair is centred on the board, so half of it hangs into the next cell: fill that cell too.
+            Direction shift = SpruceChairBlock.shiftDirection(chair);
+            BlockPos side2 = p.relative(shift);
+            if (level.getBlockState(side2).canBeReplaced()) {
+                level.setBlock(side2, MancalaMod.CHAIR_SIDE.get().defaultBlockState().setValue(ChairSideBlock.FACING, shift.getOpposite()), 3);
+            }
         }
     }
 

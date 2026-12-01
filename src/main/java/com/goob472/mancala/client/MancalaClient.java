@@ -29,7 +29,9 @@ import java.util.List;
 public class MancalaClient {
     public static final KeyMapping TOGGLE_VIEW = new KeyMapping("key.mancala.toggle_view", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.mancala");
 
-    public MancalaClient(IEventBus modBus) {
+    public MancalaClient(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        // Settings screen from the Mods menu (server settings are editable here in single player).
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modBus.addListener(MancalaClient::registerRenderers);
         modBus.addListener(MancalaClient::registerKeys);
         modBus.addListener(MancalaClient::registerLayers);
@@ -102,10 +104,6 @@ public class MancalaClient {
         for (int i = 0; i < lines.size(); i++) g.drawCenteredString(mc.font, lines.get(i), w / 2, top + i * 12, 0xFFFFFF);
         g.drawCenteredString(mc.font, Component.translatable("ui.mancala.chair_hint", TOGGLE_VIEW.getTranslatedKeyMessage()),
                 w / 2, top + lines.size() * 12 + 2, 0xA0A0A0);
-        if (BoardView.hovered >= 0) {
-            int s = BoardView.hovered;
-            g.drawCenteredString(mc.font, Component.translatable("ui.mancala.pit_tip", be.pits[s]), w / 2, g.guiHeight() / 2 + 10, 0xFFFFFF);
-        }
         BoardStatus.drawPopup(g, mc.font, be, w, top + lines.size() * 12 + 18);
     }
 }

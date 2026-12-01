@@ -46,6 +46,10 @@ public class MancalaMod {
             () -> new SpruceChairBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL)
                     .strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
 
+    public static final DeferredBlock<com.goob472.mancala.block.ChairSideBlock> CHAIR_SIDE = BLOCKS.register("chair_side",
+            () -> new com.goob472.mancala.block.ChairSideBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL)
+                    .strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion().noLootTable()));
+
     public static final DeferredItem<BlockItem> MANCALA_BOARD_ITEM = ITEMS.register("mancala_board",
             () -> new BlockItem(MANCALA_BOARD.get(), new Item.Properties().stacksTo(16)));
     public static final DeferredItem<BlockItem> SPRUCE_CHAIR_ITEM = ITEMS.registerSimpleBlockItem(SPRUCE_CHAIR);
@@ -58,19 +62,35 @@ public class MancalaMod {
             () -> EntityType.Builder.<SeatEntity>of(SeatEntity::new, MobCategory.MISC).sized(0.01f, 0.01f)
                     .noSummon().clientTrackingRange(10).updateInterval(20).build("seat"));
 
+    public static final DeferredRegister<net.minecraft.world.item.CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
+    /** "Board Games" creative tab, shown with the Mancala Board as its icon. */
+    public static final DeferredHolder<net.minecraft.world.item.CreativeModeTab, net.minecraft.world.item.CreativeModeTab> BOARD_GAMES_TAB =
+            TABS.register("board_games", () -> net.minecraft.world.item.CreativeModeTab.builder()
+                    .title(net.minecraft.network.chat.Component.translatable("itemGroup.mancala.board_games"))
+                    .icon(() -> new net.minecraft.world.item.ItemStack(MANCALA_BOARD_ITEM.get()))
+                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
+                    .displayItems((params, out) -> {
+                        out.accept(MANCALA_BOARD_ITEM.get());
+                        out.accept(SPRUCE_CHAIR_ITEM.get());
+                    })
+                    .build());
+
     public MancalaMod(IEventBus modBus, ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, MancalaConfig.SPEC);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
+        TABS.register(modBus);
         modBus.addListener(ModNetwork::register);
         modBus.addListener(this::addCreative);
         NeoForge.EVENT_BUS.register(ServerEvents.class);
     }
 
+    /** Also list the chair with vanilla's functional blocks, next to the other seating-like blocks. */
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(MANCALA_BOARD_ITEM);
             event.accept(SPRUCE_CHAIR_ITEM);
         }
     }

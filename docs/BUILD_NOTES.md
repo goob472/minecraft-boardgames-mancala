@@ -21,3 +21,9 @@ Build: `gradlew build` -> `build/libs/mancala-1.0.0.jar`. Assets come from `tool
 ## Two-player test harness (tools/mp)
 - setup.ps1 builds a server world and starts a local server; client.sh starts Alice/Bob clients; rcon.py sends server commands; play.ps1 plays a full game through both clients.
 - Verified: bet cap, emerald and diamond bets, decline, accept, escrow, payout to winner, forfeit payout.
+
+## Tested for 1.0.1
+- Boards facing all four directions render correctly; sitting at an east-facing board.
+- Placement by hand: refuses with a chat message when the table or chair spots are wrong; places board, chairs and chair helper blocks when right.
+- Board breaks by hand in about 5 s, drops itself, removes its chairs; breaking the table under it also drops it.
+- New recipe crafts the board; Board Games creative tab; capture popup; centred counts hidden at 0.

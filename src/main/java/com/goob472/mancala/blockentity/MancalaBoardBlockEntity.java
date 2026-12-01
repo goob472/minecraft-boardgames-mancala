@@ -36,14 +36,14 @@ import java.util.UUID;
 /** Holds and runs one game of mancala. Only the MAIN half's block entity is used. */
 public class MancalaBoardBlockEntity extends BlockEntity {
     public static final String CPU_TAG = "mancala_cpu";
-    public static final int MAX_BET = 5;
+    /** Absolute ceiling for the bet selector; the real cap comes from the server setting (betCap). */
+    public static final int MAX_BET = 15;
 
     public enum Phase { WAITING, BETTING, PLAYING, FINISHED, CANCELLED }
 
     // actions sent by clients
     public static final int A_MOVE = 0, A_PLAY_CPU = 1, A_PROPOSE = 2, A_ACCEPT = 3, A_DECLINE = 4, A_NEW_GAME = 5, A_LEAVE = 6;
 
-    private static final int SOW_TICKS = 6, CPU_THINK_TICKS = 30, AWAY_LIMIT = 600;
 
     // ---- synced state
     public final int[] pits = new int[MancalaRules.SLOTS];
@@ -55,6 +55,8 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     public int proposedBet = -1;      // waiting for the other player to accept
     public int bet = 0;               // amount each player put in
     public int currency = 0;          // 0 = emeralds, 1 = diamonds
+    public int betCap = 5;            // most each player may bet (0 = betting off), from the server settings
+    public int sowTicks = 6;          // ticks between marbles, from the server settings (clients animate with it)
     public final int[] emeralds = new int[2], diamonds = new int[2];
     public int winner = -1;           // 0, 1, or 2 for a draw
     public int hand = 0, cursor = -1; // marbles being sown and the slot they hover over
@@ -65,6 +67,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     // ---- server only
     private UUID cpuVillager;
     private int animTimer, cpuTimer;
+    private boolean landPending;
     private final int[] away = new int[2];
 
     public MancalaBoardBlockEntity(BlockPos pos, BlockState state) {
@@ -88,7 +91,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     public int maxBet(int cur) {
         int[] c = cur == 1 ? diamonds : emeralds;
-        return Math.max(0, Math.min(MAX_BET, Math.min(c[0], c[1])));
+        return Math.max(0, Math.min(betCap, Math.min(c[0], c[1])));
     }
 
     // ------------------------------------------------------------------ joining
@@ -123,7 +126,13 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         }
     }
 
+    private void loadSettings() {
+        betCap = com.goob472.mancala.MancalaConfig.ALLOW_BETS.get() ? com.goob472.mancala.MancalaConfig.MAX_BET.get() : 0;
+        sowTicks = com.goob472.mancala.MancalaConfig.SOW_TICKS.get();
+    }
+
     private void startGame() {
+        loadSettings();
         MancalaRules.reset(pits);
         winner = -1;
         hand = 0;
@@ -243,7 +252,8 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         hand = pits[slot];
         pits[slot] = 0;
         cursor = slot;
-        animTimer = SOW_TICKS + 2;
+        animTimer = sowTicks + 2;
+        landPending = false;
         sound(SoundEvents.ITEM_PICKUP, 0.4f, 1.5f);
         sync();
     }
@@ -255,9 +265,9 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             if (animating()) {
                 if (--animTimer <= 0) sowOne();
             } else if (isCpu() && turn == cpuSide) {
-                if (++cpuTimer >= CPU_THINK_TICKS) {
+                if (++cpuTimer >= com.goob472.mancala.MancalaConfig.CPU_THINK_TICKS.get()) {
                     cpuTimer = 0;
-                    int move = MancalaRules.bestMove(pits, cpuSide, 6);
+                    int move = MancalaRules.bestMove(pits, cpuSide, com.goob472.mancala.MancalaConfig.CPU_DEPTH.get());
                     if (move >= 0) startMove(move);
                 }
             }
@@ -269,7 +279,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
                 ServerPlayer p = online(s);
                 boolean gone = p == null || p.distanceToSqr(Vec3.atCenterOf(worldPosition)) > 24 * 24;
                 away[s] = gone ? away[s] + 20 : 0;
-                if (away[s] >= AWAY_LIMIT) {
+                if (away[s] >= com.goob472.mancala.MancalaConfig.AWAY_SECONDS.get() * 20) {
                     away[s] = 0;
                     leave(s, false);
                     return;
@@ -280,13 +290,16 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     private void sowOne() {
+        // Clients animate each drop over one step, so the marble dropped last step lands now: play its sound.
+        if (landPending) sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 1.3f + level.random.nextFloat() * 0.4f);
+        landPending = false;
         if (hand > 0) {
             cursor = MancalaRules.next(cursor, turn);
             pits[cursor]++;
             hand--;
-            sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 1.3f + level.random.nextFloat() * 0.4f);
+            landPending = true;
             // Even after the last marble, keep the cursor one more step so clients can animate its drop.
-            animTimer = SOW_TICKS;
+            animTimer = sowTicks;
             sync();
             return;
         }
@@ -471,6 +484,8 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         tag.putInt("Turn", turn);
         tag.putInt("Proposed", proposedBet);
         tag.putInt("Bet", bet);
+        tag.putInt("BetCap", betCap);
+        tag.putInt("SowTicks", sowTicks);
         tag.putInt("Currency", currency);
         tag.putIntArray("Em", emeralds);
         tag.putIntArray("Di", diamonds);
@@ -497,6 +512,8 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         turn = tag.getInt("Turn");
         proposedBet = tag.contains("Proposed") ? tag.getInt("Proposed") : -1;
         bet = tag.getInt("Bet");
+        if (tag.contains("BetCap")) betCap = tag.getInt("BetCap");
+        if (tag.contains("SowTicks")) sowTicks = tag.getInt("SowTicks");
         currency = tag.getInt("Currency");
         int[] em = tag.getIntArray("Em"), di = tag.getIntArray("Di");
         if (em.length == 2) System.arraycopy(em, 0, emeralds, 0, 2);

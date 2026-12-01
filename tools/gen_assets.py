@@ -258,6 +258,10 @@ def gen_chair():
                 variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
     write(os.path.join(A, "blockstates/spruce_chair.json"), {"variants": variants})
     write(os.path.join(A, "models/item/spruce_chair.json"), {"parent": "mancala:block/spruce_chair_none_none"})
+    # invisible other half of a board-centred chair: no geometry, spruce particles when broken
+    write(os.path.join(A, "models/block/chair_side.json"), {"textures": {"particle": "minecraft:block/spruce_planks"}})
+    write(os.path.join(A, "blockstates/chair_side.json"),
+          {"variants": {f"facing={f}": {"model": "mancala:block/chair_side"} for f in ("north", "east", "south", "west")}})
 
 
 # ---------------------------------------------------------------- data
@@ -278,9 +282,10 @@ def gen_data():
                    "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     write(os.path.join(D, "recipe/mancala_board.json"), {
         "type": "minecraft:crafting_shaped", "category": "misc",
-        "pattern": ["RWR", "SLS"],
-        "key": {"R": {"item": "minecraft:red_carpet"}, "W": {"item": "minecraft:white_carpet"},
-                "S": {"item": "minecraft:spruce_slab"}, "L": {"item": "minecraft:spruce_log"}},
+        # rows 2-3 of the grid (a two-row recipe also fits in the top two rows)
+        "pattern": ["PRB", "OSO"],
+        "key": {"P": {"item": "minecraft:paper"}, "R": {"item": "minecraft:red_dye"}, "B": {"item": "minecraft:blue_dye"},
+                "O": {"item": "minecraft:oak_planks"}, "S": {"item": "minecraft:oak_slab"}},
         "result": {"id": "mancala:mancala_board", "count": 1}})
     write(os.path.join(D, "recipe/spruce_chair.json"), {
         "type": "minecraft:crafting_shaped", "category": "misc",
@@ -343,7 +348,42 @@ def gen_textures():
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(edir, "white.png"))
 
 
+def gen_icon():
+    """128x128 mod icon for the Mods list: the board seen from above on its cloth (drawn at 64x64, scaled 2x)."""
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = im.load()
+    for x in range(64):                         # cloth, same pattern as the block texture, 2 icon px per texel
+        for y in range(16, 48):
+            px[x, y] = hexc(cloth_color(x // 2, (y - 16) // 2))
+    wood, dark, edge, floor = hexc("#9c7a4c"), hexc("#7a5a36"), hexc("#3c2a1a"), hexc("#4a3420")
+    for x in range(2, 62):
+        for y in range(21, 43):
+            px[x, y] = edge if y in (21, 42) or x in (2, 61) else (dark if (x + y * 3) % 7 == 0 else wood)
+    colors = [hexc(c) for c in ("#6ccf3c", "#d24fd0", "#5fb6e8", "#f2d13a", "#f08a2c", "#f28ab0", "#34b5b0", "#9a54d6")]
+
+    def hollow(x0, y0, w, h, n, seed):
+        for x in range(x0, x0 + w):
+            for y in range(y0, y0 + h):
+                corner = (x in (x0, x0 + w - 1)) and (y in (y0, y0 + h - 1))
+                if not corner:
+                    px[x, y] = floor
+        spots = [(x0 + 1 + (i % 2) * 2, y0 + 1 + (i // 2) * 2) for i in range(n)]
+        for i, (sx, sy) in enumerate(spots):
+            px[sx, sy] = colors[(seed + i * 3) % len(colors)]
+            px[sx + 1, sy] = colors[(seed + i * 3) % len(colors)]
+
+    hollow(4, 23, 7, 18, 0, 0)                  # stores
+    hollow(53, 23, 7, 18, 0, 0)
+    for k in range(6):
+        hollow(12 + k * 7, 23, 5, 8, 4, k * 2)
+        hollow(12 + k * 7, 33, 5, 8, 4, k * 2 + 1)
+    for y in range(22, 42):                     # hinge line
+        px[32, y] = hexc("#2b2b2f")
+    im.resize((128, 128), Image.NEAREST).save(os.path.join(ROOT, "mancala_logo.png"))
+
+
 if __name__ == "__main__":
+    gen_icon()
     gen_board()
     gen_chair()
     gen_data()

@@ -56,7 +56,7 @@ public class MancalaScreen extends Screen {
                     betRowY = y;
                     addRenderableWidget(Button.builder(Component.literal("-"), b -> betAmount = Math.max(0, betAmount - 1))
                             .bounds(cx - 60, y, 20, 20).build());
-                    addRenderableWidget(Button.builder(Component.literal("+"), b -> betAmount = Math.min(MancalaBoardBlockEntity.MAX_BET, betAmount + 1))
+                    addRenderableWidget(Button.builder(Component.literal("+"), b -> betAmount = Math.min(be.betCap, betAmount + 1))
                             .bounds(cx + 40, y, 20, 20).build());
                     addRenderableWidget(Button.builder(currencyLabel(), b -> {
                         betCurrency = 1 - betCurrency;
@@ -122,13 +122,6 @@ public class MancalaScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         if (be != null) BoardStatus.drawPopup(g, font, be, width, 8 + 12 * 4 + 6);
         g.drawCenteredString(font, Component.translatable("ui.mancala.top_hint"), width / 2, height - 40, 0xA0A0A0);
-        if (be != null && BoardView.hovered >= 0) {
-            int s = BoardView.hovered;
-            Component tip = MancalaRules.isStore(s)
-                    ? Component.translatable("ui.mancala.store_tip", BoardStatus.name(be, s == MancalaRules.STORE_0 ? 0 : 1), be.pits[s])
-                    : Component.translatable("ui.mancala.pit_tip", be.pits[s]);
-            g.renderTooltip(font, tip, mouseX, mouseY);
-        }
     }
 
     @Override

@@ -2,21 +2,24 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "RWR",
-    "SLS"
+    "PRB",
+    "OSO"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:red_carpet"
+    "P": {
+      "item": "minecraft:paper"
     },
-    "W": {
-      "item": "minecraft:white_carpet"
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "B": {
+      "item": "minecraft:blue_dye"
+    },
+    "O": {
+      "item": "minecraft:oak_planks"
     },
     "S": {
-      "item": "minecraft:spruce_slab"
-    },
-    "L": {
-      "item": "minecraft:spruce_log"
+      "item": "minecraft:oak_slab"
     }
   },
   "result": {

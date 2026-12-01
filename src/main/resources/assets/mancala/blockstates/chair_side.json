@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mancala:block/chair_side"
+    },
+    "facing=east": {
+      "model": "mancala:block/chair_side"
+    },
+    "facing=south": {
+      "model": "mancala:block/chair_side"
+    },
+    "facing=west": {
+      "model": "mancala:block/chair_side"
+    }
+  }
+}
