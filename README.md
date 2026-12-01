@@ -20,7 +20,7 @@ A two-player Mancala board for Minecraft **1.21.1** (**NeoForge 21.1.x**), with 
 ## Install
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Download `mancala-<version>.jar` from the [Releases](https://github.com/goob472/minecraft-boardgames-mancala/releases) page.
+2. Download `mancala-<version>.jar` from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/board-games-mancala) or the [Releases](https://github.com/goob472/minecraft-boardgames-mancala/releases) page.
 3. Put it in the `mods` folder. On a server, the server **and** every player need the jar.
 
 ## Setting up a table
