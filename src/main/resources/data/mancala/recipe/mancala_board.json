@@ -1,6 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
+  "group": "mancala_board",
   "pattern": [
     "PRB",
     "OSO"
@@ -16,10 +17,10 @@
       "item": "minecraft:blue_dye"
     },
     "O": {
-      "item": "minecraft:oak_planks"
+      "item": "minecraft:spruce_planks"
     },
     "S": {
-      "item": "minecraft:oak_slab"
+      "item": "minecraft:spruce_slab"
     }
   },
   "result": {

@@ -38,8 +38,12 @@ public final class BoardView {
 
     private BoardView() {}
 
-    public static void enter(BlockPos pos) {
+    /** Watching someone else's game: no seat, no moves, just the view and the status. */
+    public static boolean spectating;
+
+    public static void enter(BlockPos pos, boolean spectate) {
         board = pos.immutable();
+        spectating = spectate;
         grace = 40;
         toTop();
     }
@@ -61,6 +65,7 @@ public final class BoardView {
 
     public static void exit() {
         mode = Mode.NONE;
+        spectating = false;
         board = null;
         hovered = -1;
         Minecraft mc = Minecraft.getInstance();
@@ -143,7 +148,8 @@ public final class BoardView {
         if (mc.player.position().distanceToSqr(Vec3.atCenterOf(board)) > 8 * 8) { exit(); return; }
         if (grace > 0) grace--;
         boolean seated = mc.player.getVehicle() instanceof SeatEntity;
-        if (grace == 0 && !seated && mySide(be) < 0) { exit(); return; }
+        if (grace == 0 && !seated && mySide(be) < 0 && !spectating) { exit(); return; }
+        if (spectating && mySide(be) >= 0) spectating = false;   // took a seat after watching
         if (mode == Mode.TOP && !(mc.screen instanceof MancalaScreen)) {
             if (mc.screen == null) mode = Mode.CHAIR; // screen closed some other way
         }

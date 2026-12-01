@@ -162,43 +162,61 @@ def elements(boxes, dx=0.0, dy=0.0, uv_off=0.0):
     return els
 
 
-BOARD_TEX = {
-    "particle": "minecraft:block/spruce_log",
-    "cloth_l": "mancala:block/cloth_left", "cloth_r": "mancala:block/cloth_right",
-    "bark": "minecraft:block/spruce_log", "end": "minecraft:block/spruce_log_top",
-    "top": "minecraft:block/stripped_spruce_log", "wall": "minecraft:block/stripped_spruce_log",
-    "floor": "minecraft:block/dark_oak_planks", "hinge": "mancala:block/hinge",
-    "paint_red": "minecraft:block/red_concrete", "paint_blue": "minecraft:block/blue_concrete",
-}
+# Every vanilla wood gets its own board and chair. Spruce keeps the original ids (mancala_board, spruce_chair).
+WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped"]
+
+
+def board_id(w):
+    return "mancala_board" if w == "spruce" else f"{w}_mancala_board"
+
+
+def log_name(w):
+    return {"bamboo": "bamboo_block", "crimson": "crimson_stem", "warped": "warped_stem"}.get(w, f"{w}_log")
+
+
+def board_tex(w):
+    log = log_name(w)
+    return {
+        "particle": f"minecraft:block/{log}",
+        "cloth_l": "mancala:block/cloth_left", "cloth_r": "mancala:block/cloth_right",
+        "bark": f"minecraft:block/{log}", "end": f"minecraft:block/{log}_top",
+        "top": f"minecraft:block/stripped_{log}", "wall": f"minecraft:block/stripped_{log}",
+        # pit floors are a darker wood than the top; dark oak uses its own bark so the pits still read
+        "floor": "minecraft:block/dark_oak_log" if w == "dark_oak" else "minecraft:block/dark_oak_planks",
+        "hinge": "mancala:block/hinge",
+        "paint_red": "minecraft:block/red_concrete", "paint_blue": "minecraft:block/blue_concrete",
+    }
 
 
 def gen_board():
     boxes = board_boxes()
     left, right = split(boxes, 16)
-    write(os.path.join(A, "models/block/mancala_board_main.json"),
-          {"ambientocclusion": False, "textures": BOARD_TEX, "elements": elements(left)})
-    write(os.path.join(A, "models/block/mancala_board_side.json"),
-          {"ambientocclusion": False, "textures": BOARD_TEX, "elements": elements(right, dx=-16, uv_off=16)})
-    # item model: both halves, shifted so the board is centred in the item frame
     item_els = elements(left, dx=-8, dy=7) + elements(right, dx=-8, dy=7, uv_off=16)
-    write(os.path.join(A, "models/item/mancala_board.json"), {
-        "textures": BOARD_TEX, "elements": item_els,
-        "display": {
-            "gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
-            "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
-            "fixed": {"rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
-            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
-            "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
-            "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
-        }})
-    variants = {}
-    for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-        for part in ("main", "side"):
-            v = {"model": f"mancala:block/mancala_board_{part}"}
-            if rot:
-                v["y"] = rot
-            variants[f"facing={facing},part={part}"] = v
-    write(os.path.join(A, "blockstates/mancala_board.json"), {"variants": variants})
+    for w in WOODS:
+        bid, tex = board_id(w), board_tex(w)
+        write(os.path.join(A, f"models/block/{bid}_main.json"),
+              {"ambientocclusion": False, "textures": tex, "elements": elements(left)})
+        write(os.path.join(A, f"models/block/{bid}_side.json"),
+              {"ambientocclusion": False, "textures": tex, "elements": elements(right, dx=-16, uv_off=16)})
+        # item model: both halves, shifted so the board is centred in the item frame
+        write(os.path.join(A, f"models/item/{bid}.json"), {
+            "textures": tex, "elements": item_els,
+            "display": {
+                "gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
+                "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
+                "fixed": {"rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
+                "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
+                "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
+                "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
+            }})
+        variants = {}
+        for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+            for part in ("main", "side"):
+                v = {"model": f"mancala:block/{bid}_{part}"}
+                if rot:
+                    v["y"] = rot
+                variants[f"facing={facing},part={part}"] = v
+        write(os.path.join(A, f"blockstates/{bid}.json"), {"variants": variants})
     print("board elements:", len(left), "+", len(right))
 
 
@@ -241,23 +259,24 @@ def chair_uv_fix(els):
 
 
 def gen_chair():
-    variants = {}
-    for cushion in ("none", "red", "blue"):
-        for shift, dx in (("none", 0), ("left", -8), ("right", 8)):
-            name = f"spruce_chair_{shift}_{cushion}"
-            tex = {"particle": "minecraft:block/spruce_planks", "planks": "minecraft:block/spruce_planks"}
-            if cushion != "none":
-                tex["cushion"] = f"minecraft:block/{cushion}_wool"
-            write(os.path.join(A, f"models/block/{name}.json"),
-                  {"parent": "minecraft:block/block", "textures": tex,
-                   "elements": chair_uv_fix(chair_elements(chair_boxes(cushion != "none"), dx))})
-            for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-                v = {"model": f"mancala:block/{name}"}
-                if rot:
-                    v["y"] = rot
-                variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
-    write(os.path.join(A, "blockstates/spruce_chair.json"), {"variants": variants})
-    # invisible other half of a board-centred chair: no geometry, spruce particles when broken
+    for w in WOODS:
+        variants = {}
+        for cushion in ("none", "red", "blue"):
+            for shift, dx in (("none", 0), ("left", -8), ("right", 8)):
+                name = f"{w}_chair_{shift}_{cushion}"
+                tex = {"particle": f"minecraft:block/{w}_planks", "planks": f"minecraft:block/{w}_planks"}
+                if cushion != "none":
+                    tex["cushion"] = f"minecraft:block/{cushion}_wool"
+                write(os.path.join(A, f"models/block/{name}.json"),
+                      {"parent": "minecraft:block/block", "textures": tex,
+                       "elements": chair_uv_fix(chair_elements(chair_boxes(cushion != "none"), dx))})
+                for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                    v = {"model": f"mancala:block/{name}"}
+                    if rot:
+                        v["y"] = rot
+                    variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
+        write(os.path.join(A, f"blockstates/{w}_chair.json"), {"variants": variants})
+    # invisible other half of a board-centred chair: no geometry, wood particles when broken
     write(os.path.join(A, "models/block/chair_side.json"), {"textures": {"particle": "minecraft:block/spruce_planks"}})
     write(os.path.join(A, "blockstates/chair_side.json"),
           {"variants": {f"facing={f}": {"model": "mancala:block/chair_side"} for f in ("north", "east", "south", "west")}})
@@ -265,21 +284,23 @@ def gen_chair():
 
 # ---------------------------------------------------------------- data
 def gen_data():
-    write(os.path.join(D, "loot_table/blocks/mancala_board.json"), {
-        "type": "minecraft:block",
-        "pools": [{"rolls": 1, "bonus_rolls": 0,
-                   "entries": [{"type": "minecraft:item", "name": "mancala:mancala_board",
-                                "conditions": [{"condition": "minecraft:block_state_property", "block": "mancala:mancala_board",
-                                                "properties": {"part": "main"}}]}],
-                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-    write(os.path.join(D, "recipe/mancala_board.json"), {
-        "type": "minecraft:crafting_shaped", "category": "misc",
-        # rows 2-3 of the grid (a two-row recipe also fits in the top two rows)
-        "pattern": ["PRB", "OSO"],
-        "key": {"P": {"item": "minecraft:paper"}, "R": {"item": "minecraft:red_dye"}, "B": {"item": "minecraft:blue_dye"},
-                "O": {"item": "minecraft:oak_planks"}, "S": {"item": "minecraft:oak_slab"}},
-        "result": {"id": "mancala:mancala_board", "count": 1}})
-    # board is broken by hand only (no tool speeds it up); chairs like any wooden block
+    for w in WOODS:
+        bid = board_id(w)
+        write(os.path.join(D, f"loot_table/blocks/{bid}.json"), {
+            "type": "minecraft:block",
+            "pools": [{"rolls": 1, "bonus_rolls": 0,
+                       "entries": [{"type": "minecraft:item", "name": f"mancala:{bid}",
+                                    "conditions": [{"condition": "minecraft:block_state_property", "block": f"mancala:{bid}",
+                                                    "properties": {"part": "main"}}]}],
+                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        # rows 2-3 of the grid (a two-row recipe also fits in the top two rows); the planks and slab pick the wood
+        write(os.path.join(D, f"recipe/{bid}.json"), {
+            "type": "minecraft:crafting_shaped", "category": "misc", "group": "mancala_board",
+            "pattern": ["PRB", "OSO"],
+            "key": {"P": {"item": "minecraft:paper"}, "R": {"item": "minecraft:red_dye"}, "B": {"item": "minecraft:blue_dye"},
+                    "O": {"item": f"minecraft:{w}_planks"}, "S": {"item": f"minecraft:{w}_slab"}},
+            "result": {"id": f"mancala:{bid}", "count": 1}})
+    # boards and chairs break by hand only (no tool speeds them up)
 
 
 # ---------------------------------------------------------------- textures

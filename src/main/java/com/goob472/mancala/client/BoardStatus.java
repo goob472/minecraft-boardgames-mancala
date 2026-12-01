@@ -40,8 +40,10 @@ public final class BoardStatus {
                     else out.add(Component.translatable("ui.mancala.choosing_bet", name(be, first)));
                 } else if (me == 1 - first) {
                     out.add(Component.translatable("ui.mancala.bet_offer", name(be, first), currency(be, be.proposedBet, be.currency)));
-                } else {
+                } else if (me == first) {
                     out.add(Component.translatable("ui.mancala.bet_waiting", name(be, 1 - first), currency(be, be.proposedBet, be.currency)));
+                } else {
+                    out.add(Component.translatable("ui.mancala.bet_watch", name(be, first), currency(be, be.proposedBet, be.currency), name(be, 1 - first)));
                 }
             }
             case PLAYING -> {
@@ -66,6 +68,21 @@ public final class BoardStatus {
         Component ev = recentEvent(be);
         if (ev != null) out.add(ev);
         return out;
+    }
+
+    /** One line for someone just looking at a board they're not at: who's playing, the score and whose turn. */
+    public static Component glance(MancalaBoardBlockEntity be) {
+        return switch (be.phase) {
+            case WAITING -> Component.translatable("ui.mancala.sit_to_play");
+            case BETTING -> Component.translatable("ui.mancala.glance_betting", name(be, 0), name(be, 1));
+            case PLAYING -> Component.empty().append(score(be)).append(Component.literal("   ").append(
+                    Component.translatable("ui.mancala.turn_of", name(be, be.turn)).withStyle(ChatFormatting.GRAY)));
+            case FINISHED -> be.eventKey.startsWith("event.mancala.forfeit")
+                    ? Component.translatable("ui.mancala.wins_forfeit", name(be, be.winner))
+                    : Component.empty().append(be.winner == 2 ? Component.translatable("ui.mancala.draw")
+                    : Component.translatable("ui.mancala.wins", name(be, be.winner))).append("   ").append(score(be));
+            case CANCELLED -> Component.translatable("ui.mancala.cancelled");
+        };
     }
 
     private static Component score(MancalaBoardBlockEntity be) {
@@ -99,11 +116,15 @@ public final class BoardStatus {
 
     private static Component recentEvent(MancalaBoardBlockEntity be) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level.getGameTime() - be.eventTime > 60) return null;
+        if (mc.level == null) return null;
+        // Forfeits stay on the result screen; other events show for 3 seconds.
+        boolean sticky = be.phase == Phase.FINISHED && be.eventKey.startsWith("event.mancala.forfeit");
+        if (!sticky && mc.level.getGameTime() - be.eventTime > 60) return null;
         return switch (be.eventKey) {
             case "event.mancala.first" -> be.phase == Phase.PLAYING || be.phase == Phase.BETTING
                     ? Component.translatable("event.mancala.first", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW) : null;
-            case "event.mancala.forfeit" -> Component.translatable("event.mancala.forfeit", name(be, 1 - be.eventArg)).withStyle(ChatFormatting.YELLOW);
+            case "event.mancala.forfeit" -> Component.translatable("event.mancala.forfeit", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW);
+            case "event.mancala.forfeit_away" -> Component.translatable("event.mancala.forfeit_away", name(be, be.eventArg), name(be, 1 - be.eventArg)).withStyle(ChatFormatting.YELLOW);
             case "event.mancala.abandoned" -> Component.translatable("event.mancala.abandoned").withStyle(ChatFormatting.YELLOW);
             default -> null;
         };

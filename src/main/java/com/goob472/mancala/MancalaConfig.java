@@ -27,7 +27,7 @@ public final class MancalaConfig {
                 .defineInRange("cpuStrength", 6, 1, 8);
         CPU_THINK_TICKS = b.comment("How long the CPU waits before each move, in ticks.")
                 .defineInRange("cpuThinkTicks", 30, 0, 200);
-        AWAY_SECONDS = b.comment("Seconds a player can be offline or more than 24 blocks away before the game is cancelled and bets returned.")
+        AWAY_SECONDS = b.comment("Seconds a player can be offline or more than 24 blocks away. Mid-game they then forfeit (the other player wins any bet); before the game starts, bets are returned.")
                 .defineInRange("awaySeconds", 30, 10, 600);
         SPEC = b.build();
     }

@@ -25,9 +25,10 @@ public final class ModNetwork {
     }
 
     /** Server -> client: you joined this board, switch to the board view. */
-    public record OpenView(BlockPos pos) implements CustomPacketPayload {
+    public record OpenView(BlockPos pos, boolean spectate) implements CustomPacketPayload {
         public static final Type<OpenView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(MancalaMod.MODID, "open_view"));
-        public static final StreamCodec<ByteBuf, OpenView> CODEC = BlockPos.STREAM_CODEC.map(OpenView::new, OpenView::pos);
+        public static final StreamCodec<ByteBuf, OpenView> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, OpenView::pos, ByteBufCodecs.BOOL, OpenView::spectate, OpenView::new);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -39,11 +40,11 @@ public final class ModNetwork {
                 be.handleAction(sp, msg.action(), msg.arg());
             }
         }));
-        r.playToClient(OpenView.TYPE, OpenView.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> ClientHooks.openView(msg.pos())));
+        r.playToClient(OpenView.TYPE, OpenView.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> ClientHooks.openView(msg.pos(), msg.spectate())));
     }
 
-    public static void openView(ServerPlayer player, BlockPos main) {
-        PacketDistributor.sendToPlayer(player, new OpenView(main));
+    public static void openView(ServerPlayer player, BlockPos main, boolean spectate) {
+        PacketDistributor.sendToPlayer(player, new OpenView(main, spectate));
     }
 
     public static void send(BlockPos pos, int action, int arg) {
@@ -52,8 +53,8 @@ public final class ModNetwork {
 
     /** Indirection so the dedicated server never loads client classes. */
     static final class ClientHooks {
-        static void openView(BlockPos pos) {
-            com.goob472.mancala.client.BoardView.enter(pos);
+        static void openView(BlockPos pos, boolean spectate) {
+            com.goob472.mancala.client.BoardView.enter(pos, spectate);
         }
     }
 }

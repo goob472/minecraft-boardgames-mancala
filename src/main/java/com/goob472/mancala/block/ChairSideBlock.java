@@ -81,6 +81,8 @@ public class ChairSideBlock extends HorizontalDirectionalBlock {
 
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-        return new ItemStack(com.goob472.mancala.MancalaMod.MANCALA_BOARD_ITEM.get());   // chairs come with the board
+        BlockPos chair = chairPos(pos, state);
+        BlockState cs = level.getBlockState(chair);
+        return cs.getBlock() instanceof SpruceChairBlock c ? c.getCloneItemStack(level, chair, cs) : ItemStack.EMPTY;   // chairs come with the board
     }
 }

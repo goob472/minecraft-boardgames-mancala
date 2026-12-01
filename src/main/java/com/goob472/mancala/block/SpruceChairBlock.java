@@ -103,7 +103,8 @@ public class SpruceChairBlock extends HorizontalDirectionalBlock {
     /** Chairs only come with a board, so pick-block on a chair gives the board. */
     @Override
     public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
-        return new net.minecraft.world.item.ItemStack(MancalaMod.MANCALA_BOARD_ITEM.get());
+        BlockPos main = level instanceof Level l ? boardMain(l, pos, state) : null;
+        return main == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(level.getBlockState(main).getBlock());
     }
 
     /** The chairs are part of the board: breaking one breaks the board (which drops itself and removes both chairs). */
@@ -158,7 +159,7 @@ public class SpruceChairBlock extends HorizontalDirectionalBlock {
         player.setYRot(state.getValue(FACING).toYRot());
         player.setYHeadRot(player.getYRot());
         level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.2f);
-        if (board != null) ModNetwork.openView((ServerPlayer) player, main);
+        if (board != null) ModNetwork.openView((ServerPlayer) player, main, false);
         return InteractionResult.CONSUME;
     }
 }

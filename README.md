@@ -17,7 +17,9 @@ Craft a **Mancala Board** (shaped, any two rows of the grid):
 | | | |
 |---|---|---|
 | Paper | Red Dye | Blue Dye |
-| Oak Planks | Oak Slab | Oak Planks |
+| Planks | Slab | Planks |
+
+The planks and slab pick the wood, and the board and its chairs are made of it. All vanilla woods work: oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped.
 
 Place it on a table made of **two solid blocks side by side, one block tall, standing on the ground**. The board needs a free spot on solid ground along **both long sides** (a 3×2 area), because placing it also places a chair for each player:
 
@@ -34,6 +36,7 @@ If the spot doesn't fit, a chat message says what is missing. The chairs only co
 - **Click a pit** on your side, or press **1–6** (your pits from left to right), to sow its marbles.
 - **Look Around** (or **V**) switches between the top-down view and free look from your chair.
 - **Leave Game** stands you up. Leaving a game in progress forfeits it.
+- **Watching:** look at a board to see who's playing, the score and whose turn it is. Right-click a board you can't join to watch it from above. **Stop Watching** ends that.
 
 ### Rules (Kalah)
 
@@ -53,7 +56,7 @@ If the spot doesn't fit, a chat message says what is missing. The chairs only co
 | `sowTicks` | `6` | Ticks between marbles while sowing (lower is faster) |
 | `cpuStrength` | `6` | How many moves ahead the CPU looks (1 easy – 8 strong) |
 | `cpuThinkTicks` | `30` | Pause before each CPU move |
-| `awaySeconds` | `30` | How long a player can be gone before the game is cancelled and bets returned |
+| `awaySeconds` | `30` | How long a player can be offline or far away. Mid-game they then forfeit; before the game starts, bets are returned |
 
 The board takes about 5 seconds to break by hand and drops itself as an item. The chairs it placed go with it.
 

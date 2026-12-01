@@ -92,9 +92,28 @@ public class MancalaClient {
         if (BoardView.mode == BoardView.Mode.TOP && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) e.setCanceled(true);
     }
 
+    /** Anyone looking at a board from up to 6 blocks away sees who's playing, the score and whose turn it is. */
+    private static void renderGlance(GuiGraphics g, Minecraft mc) {
+        if (mc.options.hideGui || mc.screen != null || mc.level == null || mc.player == null) return;
+        if (!(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+        var state = mc.level.getBlockState(hit.getBlockPos());
+        if (!(state.getBlock() instanceof com.goob472.mancala.block.MancalaBoardBlock)) return;
+        var main = com.goob472.mancala.block.MancalaBoardBlock.mainPos(hit.getBlockPos(), state);
+        if (!(mc.level.getBlockEntity(main) instanceof MancalaBoardBlockEntity be)) return;
+        if (mc.player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(main)) > 36) return;
+        Component line = BoardStatus.glance(be);
+        int w = mc.font.width(line);
+        g.fill(g.guiWidth() / 2 - w / 2 - 4, 4, g.guiWidth() / 2 + w / 2 + 4, 17, 0x90000000);
+        g.drawCenteredString(mc.font, line, g.guiWidth() / 2, 7, 0xFFFFFF);
+        if (be.phase != MancalaBoardBlockEntity.Phase.WAITING && BoardView.mySide(be) < 0) {
+            g.drawCenteredString(mc.font, Component.translatable("ui.mancala.glance_hint"), g.guiWidth() / 2, 20, 0xA0A0A0);
+        }
+    }
+
     /** From-the-chair HUD: status at the top, hint to go back to the top-down view. */
     private static void renderHud(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
+        if (BoardView.mode == BoardView.Mode.NONE) { renderGlance(g, mc); return; }
         if (BoardView.mode != BoardView.Mode.CHAIR || mc.options.hideGui || mc.screen != null) return;
         MancalaBoardBlockEntity be = BoardView.be();
         if (be == null) return;

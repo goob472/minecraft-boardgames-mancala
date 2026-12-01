@@ -35,7 +35,10 @@ import org.jetbrains.annotations.Nullable;
 
 /** Two-block mancala board. The MAIN half holds the game; the SIDE half sits to its right. */
 public class MancalaBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    public static final MapCodec<MancalaBoardBlock> CODEC = simpleCodec(MancalaBoardBlock::new);
+    public static final MapCodec<MancalaBoardBlock> CODEC = simpleCodec(p -> new MancalaBoardBlock(p, MancalaMod.CHAIRS.get(com.goob472.mancala.Wood.SPRUCE)));
+
+    /** The chair block (same wood) placed on both long sides with this board. */
+    private final java.util.function.Supplier<? extends Block> chairBlock;
 
     public enum Part implements StringRepresentable {
         MAIN, SIDE;
@@ -45,8 +48,9 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 2, 16);
 
-    public MancalaBoardBlock(Properties props) {
+    public MancalaBoardBlock(Properties props, java.util.function.Supplier<? extends Block> chairBlock) {
         super(props);
+        this.chairBlock = chairBlock;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PART, Part.MAIN));
     }
 
@@ -135,11 +139,11 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
         placeChairs(level, pos, state.getValue(FACING));
     }
 
-    private static void placeChairs(Level level, BlockPos main, Direction facing) {
+    private void placeChairs(Level level, BlockPos main, Direction facing) {
         for (int side = 0; side < 2; side++) {
             BlockPos p = BoardGeometry.chairPos(main, facing, side);
             if (!level.getBlockState(p).canBeReplaced() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
-            BlockState chair = MancalaMod.SPRUCE_CHAIR.get().defaultBlockState()
+            BlockState chair = chairBlock.get().defaultBlockState()
                     .setValue(SpruceChairBlock.FACING, side == 0 ? facing : facing.getOpposite())
                     .setValue(SpruceChairBlock.SHIFT, side == 0 ? SpruceChairBlock.Shift.RIGHT : SpruceChairBlock.Shift.LEFT)
                     .setValue(SpruceChairBlock.CUSHION, side == 0 ? SpruceChairBlock.Cushion.BLUE : SpruceChairBlock.Cushion.RED)
@@ -189,8 +193,15 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
         if (be.sideOf(player.getUUID()) < 0) {
             double[] pl = BoardGeometry.toLocal(main, state.getValue(FACING), player.position());
             int preferred = pl[1] > 8 ? 0 : 1;
-            if (!be.join(sp, preferred) && !be.join(sp, 1 - preferred)) return InteractionResult.CONSUME;
-            ModNetwork.openView(sp, main);
+            int side = be.canJoin(preferred) ? preferred : be.canJoin(1 - preferred) ? 1 - preferred : -1;
+            if (side >= 0 && be.join(sp, side)) {
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.WOOD_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1.2f);
+                ModNetwork.openView(sp, main, false);
+            } else {
+                // Board is full or a game is running: watch it instead.
+                ModNetwork.openView(sp, main, true);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mancala.spectating"), true);
+            }
             return InteractionResult.CONSUME;
         }
         if (slot >= 0) be.tryMove(sp, slot);

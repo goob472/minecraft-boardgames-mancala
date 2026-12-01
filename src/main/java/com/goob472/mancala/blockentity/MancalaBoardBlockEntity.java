@@ -95,6 +95,11 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     // ------------------------------------------------------------------ joining
+    /** True if a new player could take this side right now (no game running, seat free, not the CPU's). */
+    public boolean canJoin(int side) {
+        return phase != Phase.BETTING && phase != Phase.PLAYING && players[side] == null && cpuSide != side;
+    }
+
     public boolean join(ServerPlayer player, int side) {
         int current = sideOf(player.getUUID());
         if (current == side) return true;
@@ -150,6 +155,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             phase = (maxBet(0) == 0 && maxBet(1) == 0) ? Phase.PLAYING : Phase.BETTING;
         }
         sound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.7f, 1.2f);
+        if (phase == Phase.PLAYING) cueTurn();
         sync();
     }
 
@@ -179,9 +185,11 @@ public class MancalaBoardBlockEntity extends BlockEntity {
                 currency = cur;
                 if (amount == 0) {
                     phase = Phase.PLAYING;
+                    cueTurn();
                     setEvent("event.mancala.no_bet", 0);
                 } else {
                     proposedBet = amount;
+                    sound(SoundEvents.BOOK_PAGE_TURN, 1.0f, 1.0f);
                 }
                 sync();
             }
@@ -198,6 +206,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
                 }
                 proposedBet = -1;
                 phase = Phase.PLAYING;
+                cueTurn();
                 setEvent(bet > 0 ? "event.mancala.bet_on" : "event.mancala.no_bet", bet);
                 sync();
             }
@@ -223,8 +232,11 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     private void leave(int side, boolean voluntary) {
-        if (phase == Phase.PLAYING && !isCpu()) {
-            finish(1 - side, "event.mancala.forfeit");
+        // Mid-game, leaving (or being away too long) forfeits: the other player wins and takes any bet.
+        // Before the game starts (or against the CPU), nothing is lost and any bet is returned.
+        boolean forfeit = phase == Phase.PLAYING && !isCpu();
+        if (forfeit) {
+            finish(1 - side, voluntary ? "event.mancala.forfeit" : "event.mancala.forfeit_away");
         } else if (phase == Phase.PLAYING || phase == Phase.BETTING) {
             refund();
         }
@@ -237,15 +249,31 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             cursor = -1;
             hand = 0;
         }
-        if (!voluntary) setEvent("event.mancala.abandoned", side);
+        if (!voluntary) {
+            if (!forfeit) setEvent("event.mancala.abandoned", side);
+            sound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7f, 0.7f);
+        } else {
+            sound(SoundEvents.WOOD_STEP, 0.8f, 0.8f);   // pushing the chair back
+        }
         sync();
     }
 
     public void tryMove(ServerPlayer player, int slot) {
         int side = sideOf(player.getUUID());
-        if (side < 0 || phase != Phase.PLAYING || animating() || turn != side || isCpu() && side == cpuSide) return;
-        if (!MancalaRules.isLegal(pits, side, slot)) return;
+        if (side < 0 || phase != Phase.PLAYING || isCpu() && side == cpuSide) return;
+        if (animating() || turn != side || !MancalaRules.isLegal(pits, side, slot)) {
+            // Not your turn, an empty pit or the other player's pit: a quiet "no" just for you.
+            player.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.4f, 0.6f);
+            return;
+        }
         startMove(slot);
+    }
+
+    /** A soft cue to the player whose turn just started (the CPU doesn't need one). */
+    private void cueTurn() {
+        if (isCpu() && turn == cpuSide) return;
+        ServerPlayer p = online(turn);
+        if (p != null) p.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 0.5f, 1.2f);
     }
 
     private void startMove(int slot) {
@@ -291,7 +319,8 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     private void sowOne() {
         // Clients animate each drop over one step, so the marble dropped last step lands now: play its sound.
-        if (landPending) sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 1.3f + level.random.nextFloat() * 0.4f);
+        // A marble landing in a store sounds a little deeper than one landing in a pit.
+        if (landPending) sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, MancalaRules.isStore(cursor) ? 0.9f : 1.3f + level.random.nextFloat() * 0.4f);
         landPending = false;
         if (hand > 0) {
             cursor = MancalaRules.next(cursor, turn);
@@ -321,6 +350,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             finish(a > b ? 0 : b > a ? 1 : 2, null);
         } else if (r != MancalaRules.Result.EXTRA_TURN) {
             turn = 1 - turn;
+            cueTurn();
         }
         cpuTimer = 0;
         sync();
@@ -352,6 +382,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         if (amount <= 0) return;
         ItemStack stack = new ItemStack(currencyItem(), amount);
         ServerPlayer p = online(side);
+        if (p != null) p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.0f);
         if (p != null && p.getInventory().add(stack)) {
             p.inventoryMenu.broadcastChanges();
             return;
@@ -411,6 +442,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         v.setYRot(look.toYRot());
         v.setYHeadRot(look.toYRot());
         v.setYBodyRot(look.toYRot());
+        level.playSound(null, chair, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.2f);   // the CPU pulls up its chair
     }
 
     private void keepCpuSeated() {

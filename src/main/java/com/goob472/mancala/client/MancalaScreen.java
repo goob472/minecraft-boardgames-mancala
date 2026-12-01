@@ -25,7 +25,7 @@ public class MancalaScreen extends Screen {
 
     private String key(MancalaBoardBlockEntity be) {
         if (be == null) return "none";
-        return be.phase + "|" + BoardView.mySide(be) + "|" + be.proposedBet + "|" + be.hasPlayer(0) + be.hasPlayer(1) + "|" + be.firstPlayer;
+        return be.phase + "|" + BoardView.mySide(be) + "|" + BoardView.spectating + "|" + be.proposedBet + "|" + be.hasPlayer(0) + be.hasPlayer(1) + "|" + be.firstPlayer;
     }
 
     @Override
@@ -37,8 +37,9 @@ public class MancalaScreen extends Screen {
         int bottom = height - 28;
         addRenderableWidget(Button.builder(Component.translatable("ui.mancala.from_chair"), b -> onClose())
                 .bounds(cx - 154, bottom, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("ui.mancala.leave"), b -> {
-            ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
+        boolean watching = BoardView.spectating && BoardView.mySide(be) < 0;
+        addRenderableWidget(Button.builder(Component.translatable(watching ? "ui.mancala.stop_watching" : "ui.mancala.leave"), b -> {
+            if (!watching) ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
             BoardView.exit();
         }).bounds(cx + 4, bottom, 150, 20).build());
         if (be == null) return;
@@ -121,7 +122,8 @@ public class MancalaScreen extends Screen {
         }
         super.render(g, mouseX, mouseY, partialTick);
         if (be != null) BoardStatus.drawPopup(g, font, be, width, 8 + 12 * 4 + 6);
-        g.drawCenteredString(font, Component.translatable("ui.mancala.top_hint"), width / 2, height - 40, 0xA0A0A0);
+        boolean watching = be != null && BoardView.mySide(be) < 0;
+        g.drawCenteredString(font, Component.translatable(watching ? "ui.mancala.watch_hint" : "ui.mancala.top_hint"), width / 2, height - 40, 0xA0A0A0);
     }
 
     @Override
