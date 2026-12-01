@@ -35,10 +35,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** Two-block mancala board. The MAIN half holds the game; the SIDE half sits to its right. */
 public class MancalaBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    public static final MapCodec<MancalaBoardBlock> CODEC = simpleCodec(p -> new MancalaBoardBlock(p, MancalaMod.CHAIRS.get(com.goob472.mancala.Wood.SPRUCE)));
+    public static final MapCodec<MancalaBoardBlock> CODEC = simpleCodec(p -> new MancalaBoardBlock(p, com.goob472.mancala.Wood.SPRUCE, MancalaMod.CHAIRS.get(com.goob472.mancala.Wood.SPRUCE)));
 
     /** The chair block (same wood) placed on both long sides with this board. */
     private final java.util.function.Supplier<? extends Block> chairBlock;
+    /** The wood this board is made of (the renderer draws its rounded pit corners in the matching stripped log). */
+    public final com.goob472.mancala.Wood wood;
 
     public enum Part implements StringRepresentable {
         MAIN, SIDE;
@@ -48,8 +50,9 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 2, 16);
 
-    public MancalaBoardBlock(Properties props, java.util.function.Supplier<? extends Block> chairBlock) {
+    public MancalaBoardBlock(Properties props, com.goob472.mancala.Wood wood, java.util.function.Supplier<? extends Block> chairBlock) {
         super(props);
+        this.wood = wood;
         this.chairBlock = chairBlock;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PART, Part.MAIN));
     }

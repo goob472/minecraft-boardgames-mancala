@@ -40,10 +40,17 @@ def in_pit(p, x, z):
     return cx * cx + cz * cz <= r * r
 
 
+def in_pit_rect(p, x, z):
+    px, pz, w, d, r = p
+    return px <= x < px + w and pz <= z < pz + d
+
+
 def solid_top(x, z):
+    # The model cuts plain rectangular openings; the rounded corners are drawn by the board renderer
+    # as smooth curves (block models can only be built from boxes, which would make the curves stair-stepped).
     if not (BX0 <= x < BX1 and BZ0 <= z < BZ1):
         return False
-    return not any(in_pit(p, x, z) for p in PITS)
+    return not any(in_pit_rect(p, x, z) for p in PITS)
 
 
 def greedy(mask_fn, x0, x1, z0, z1):
@@ -151,6 +158,10 @@ def elements(boxes, dx=0.0, dy=0.0, uv_off=0.0):
         faces = {}
         for face, (tex, rot) in b.faces.items():
             u = uv(face, x1 - uv_off, y1, z1, x2 - uv_off, y2, z2)
+            if rot in (90, 270):
+                # A quarter-turned texture runs across the face the other way, so swap the UV extents too;
+                # otherwise a long thin face squeezes a whole texture into a sliver (the streaky look).
+                u = [u[1], u[0], u[3], u[2]]
             u = [r4(min(16, max(0, v))) for v in u]
             fo = {"texture": tex, "uv": u}
             if rot:

@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -71,6 +73,8 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.mulPose(Axis.YP.rotationDegrees(180f - be.facing().toYRot()));
         pose.translate(-0.5, 0, -0.5);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
+
+        drawRoundedCorners(be, pose, buffers, light);
 
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(MARBLE_TEX));
         float now = be.getLevel().getGameTime() + partialTick;
@@ -144,6 +148,84 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
             if (slot >= 0) drawOutline(pose, buffers, slot, 0xFFFFFF);
         }
         pose.popPose();
+    }
+
+    private static final int ARC_SEGMENTS = 8;
+
+    /**
+     * The block model cuts each pit as a plain rectangle; here every corner gets a smooth rounded fillet (top surface)
+     * and a curved inner wall, in the board's own vanilla stripped-log texture, so pits are truly round-cornered.
+     */
+    private static void drawRoundedCorners(MancalaBoardBlockEntity be, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (!(be.getBlockState().getBlock() instanceof MancalaBoardBlock board)) return;
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(ResourceLocation.withDefaultNamespace("block/stripped_" + board.wood.logName()));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose p = pose.last();
+        float top = BoardGeometry.TOP_Y, floor = BoardGeometry.FLOOR_Y;
+        for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
+            float[] r = BoardGeometry.slotRect(slot);
+            float rad = MancalaRules.isStore(slot) ? 1.0f : 0.75f;
+            float x0 = r[0], z0 = r[1], x1 = r[0] + r[2], z1 = r[1] + r[3];
+            // {centre x, centre z, corner x, corner z, start angle}
+            float[][] corners = {{x0 + rad, z0 + rad, x0, z0, 180}, {x1 - rad, z0 + rad, x1, z0, 270},
+                                 {x1 - rad, z1 - rad, x1, z1, 0}, {x0 + rad, z1 - rad, x0, z1, 90}};
+            for (float[] c : corners) {
+                float prevX = 0, prevZ = 0;
+                for (int i = 0; i <= ARC_SEGMENTS; i++) {
+                    double a = Math.toRadians(c[4] + 90.0 * i / ARC_SEGMENTS);
+                    float x = c[0] + (float) Math.cos(a) * rad, z = c[1] + (float) Math.sin(a) * rad;
+                    if (i > 0) {
+                        // top: a thin wedge between the square corner and the arc
+                        tri(p, vc, sprite, light, c[2], top, c[3], prevX, top, prevZ, x, top, z, 0, 1, 0);
+                        // inner wall: a narrow strip of the curved side, facing the pit's centre
+                        float mx = (prevX + x) / 2 - c[0], mz = (prevZ + z) / 2 - c[1];
+                        float len = (float) Math.sqrt(mx * mx + mz * mz);
+                        wall(p, vc, sprite, light, prevX, prevZ, x, z, floor, top, -mx / len, -mz / len);
+                    }
+                    prevX = x;
+                    prevZ = z;
+                }
+            }
+        }
+    }
+
+    /** One triangle, drawn as a quad with a repeated corner, from both sides (the corner wedges are tiny). */
+    private static void tri(PoseStack.Pose p, VertexConsumer vc, TextureAtlasSprite s, int light,
+                            float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz,
+                            float nx, float ny, float nz) {
+        float[][] pts = {{ax, az}, {bx, bz}, {cx, cz}};
+        // texture follows the board's grain: board x along the texture's v, z along u (as the model's top face)
+        for (int side = 0; side < 2; side++) {
+            int[] order = side == 0 ? new int[]{0, 1, 2, 2} : new int[]{0, 2, 1, 1};
+            for (int o : order) {
+                float x = pts[o][0], z = pts[o][1];
+                vc.addVertex(p, x, ay, z).setColor(255, 255, 255, 255)
+                        .setUv(s.getU(wrap(z)), s.getV(wrap(x))).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(p, nx, ny, nz);
+            }
+        }
+    }
+
+    private static void wall(PoseStack.Pose p, VertexConsumer vc, TextureAtlasSprite s, int light,
+                             float xa, float za, float xb, float zb, float y0, float y1, float nx, float nz) {
+        float ua = wrap(xa + za), ub = ua + (float) Math.hypot(xb - xa, zb - za) / 16f;
+        float v0 = 1f - y1 / 16f, v1 = 1f - y0 / 16f;
+        for (int side = 0; side < 2; side++) {
+            float[][] q = side == 0
+                    ? new float[][]{{xa, y1, za, ua, v0}, {xb, y1, zb, ub, v0}, {xb, y0, zb, ub, v1}, {xa, y0, za, ua, v1}}
+                    : new float[][]{{xa, y1, za, ua, v0}, {xa, y0, za, ua, v1}, {xb, y0, zb, ub, v1}, {xb, y1, zb, ub, v0}};
+            for (float[] v : q) {
+                vc.addVertex(p, v[0], v[1], v[2]).setColor(255, 255, 255, 255)
+                        .setUv(s.getU(Math.min(1f, v[3])), s.getV(v[4])).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(p, nx, 0, nz);
+            }
+        }
+    }
+
+    /** Board pixels to a 0..1 texture coordinate, repeating every block like the model's faces. */
+    private static float wrap(float px) {
+        return (float) (((px % 16f) + 16f) % 16f) / 16f;
     }
 
     private static final float HAND_Y = BoardGeometry.TOP_Y + 1.0f;   // height the handful is carried at

@@ -51,7 +51,7 @@ public class MancalaMod {
     static {
         for (Wood w : Wood.values()) {
             DeferredBlock<SpruceChairBlock> chair = BLOCKS.register(w.chairId(), () -> new SpruceChairBlock(woodProps(w).noLootTable()));
-            DeferredBlock<MancalaBoardBlock> board = BLOCKS.register(w.boardId(), () -> new MancalaBoardBlock(woodProps(w), chair));
+            DeferredBlock<MancalaBoardBlock> board = BLOCKS.register(w.boardId(), () -> new MancalaBoardBlock(woodProps(w), w, chair));
             CHAIRS.put(w, chair);
             BOARDS.put(w, board);
             BOARD_ITEMS.put(w, ITEMS.register(w.boardId(), () -> new BlockItem(board.get(), new Item.Properties().stacksTo(16))));

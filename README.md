@@ -2,7 +2,20 @@
 
 A two-player Mancala board for Minecraft **1.21.1** (**NeoForge 21.1.x**), with chairs, live multiplayer play, optional bets and a villager CPU opponent.
 
-![Top-down view of a game against the CPU](docs/screenshots/top-down-vs-cpu.jpg)
+![A Mancala table with its chairs, mid-game against the villager CPU](docs/screenshots/table.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Top-down view while seated](docs/screenshots/top-down.png) | ![A capture popup](docs/screenshots/capture.png) |
+| Seated players get a top-down view: click a pit or press 1–6. | Captures and extra turns pop up at the top. |
+| ![A bet being offered](docs/screenshots/bet-offer.png) | ![A game with a 3-emerald bet](docs/screenshots/bet-game.png) |
+| The first player can bet emeralds or diamonds; the other accepts or declines. | The bet sits on the cloth at each player's left. |
+
+![Boards in all eleven vanilla woods](docs/screenshots/all-woods.png)
+
+*Every vanilla wood: oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped.*
 
 ## Install
 
@@ -47,7 +60,7 @@ If the spot doesn't fit, a chat message says what is missing. The chairs only co
 
 ## Server settings
 
-`serverconfig/mancala-server.toml` in the world folder (in single player also under **Mods → Mancala → Config**):
+`config/mancala-server.toml` in the game or server folder (in single player also under **Mods → Mancala → Config**):
 
 | Setting | Default | What it does |
 |---|---|---|

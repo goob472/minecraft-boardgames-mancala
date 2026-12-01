@@ -3,7 +3,7 @@ package com.goob472.mancala;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server settings (saved per world in serverconfig/mancala-server.toml, editable from the Mods menu in single player).
+ * Server settings (saved in config/mancala-server.toml, editable from the Mods menu in single player).
  * Only read on the server; values the client needs travel with the board's sync data.
  */
 public final class MancalaConfig {

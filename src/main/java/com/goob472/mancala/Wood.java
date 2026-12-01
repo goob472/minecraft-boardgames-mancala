@@ -31,4 +31,14 @@ public enum Wood {
     public String boardId() { return this == SPRUCE ? "mancala_board" : id() + "_mancala_board"; }
 
     public String chairId() { return id() + "_chair"; }
+
+    /** Vanilla log texture name: stems for nether woods, the bamboo block for bamboo. */
+    public String logName() {
+        return switch (this) {
+            case BAMBOO -> "bamboo_block";
+            case CRIMSON -> "crimson_stem";
+            case WARPED -> "warped_stem";
+            default -> id() + "_log";
+        };
+    }
 }
