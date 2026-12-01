@@ -100,6 +100,32 @@ public class SpruceChairBlock extends HorizontalDirectionalBlock {
         return Shapes.create(seat);
     }
 
+    /** Chairs only come with a board, so pick-block on a chair gives the board. */
+    @Override
+    public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
+        return new net.minecraft.world.item.ItemStack(MancalaMod.MANCALA_BOARD_ITEM.get());
+    }
+
+    /** The chairs are part of the board: breaking one breaks the board (which drops itself and removes both chairs). */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide) {
+            BlockPos main = boardMain(level, pos, state);
+            if (main != null) level.destroyBlock(main, !player.isCreative(), player);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** Same when a chair disappears any other way (explosion, piston, command): take the board with it. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!level.isClientSide && !state.is(newState.getBlock())) {
+            BlockPos main = boardMain(level, pos, state);
+            if (main != null) level.destroyBlock(main, true);
+        }
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
     /** The board block this chair belongs to, or null. */
     public static BlockPos boardMain(Level level, BlockPos chair, BlockState state) {
         BlockPos p = chair.above().relative(state.getValue(FACING));

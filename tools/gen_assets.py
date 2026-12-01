@@ -257,7 +257,6 @@ def gen_chair():
                     v["y"] = rot
                 variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
     write(os.path.join(A, "blockstates/spruce_chair.json"), {"variants": variants})
-    write(os.path.join(A, "models/item/spruce_chair.json"), {"parent": "mancala:block/spruce_chair_none_none"})
     # invisible other half of a board-centred chair: no geometry, spruce particles when broken
     write(os.path.join(A, "models/block/chair_side.json"), {"textures": {"particle": "minecraft:block/spruce_planks"}})
     write(os.path.join(A, "blockstates/chair_side.json"),
@@ -273,13 +272,6 @@ def gen_data():
                                 "conditions": [{"condition": "minecraft:block_state_property", "block": "mancala:mancala_board",
                                                 "properties": {"part": "main"}}]}],
                    "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-    write(os.path.join(D, "loot_table/blocks/spruce_chair.json"), {
-        "type": "minecraft:block",
-        "pools": [{"rolls": 1, "bonus_rolls": 0,
-                   "entries": [{"type": "minecraft:item", "name": "mancala:spruce_chair",
-                                "conditions": [{"condition": "minecraft:block_state_property", "block": "mancala:spruce_chair",
-                                                "properties": {"linked": "false"}}]}],
-                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     write(os.path.join(D, "recipe/mancala_board.json"), {
         "type": "minecraft:crafting_shaped", "category": "misc",
         # rows 2-3 of the grid (a two-row recipe also fits in the top two rows)
@@ -287,13 +279,7 @@ def gen_data():
         "key": {"P": {"item": "minecraft:paper"}, "R": {"item": "minecraft:red_dye"}, "B": {"item": "minecraft:blue_dye"},
                 "O": {"item": "minecraft:oak_planks"}, "S": {"item": "minecraft:oak_slab"}},
         "result": {"id": "mancala:mancala_board", "count": 1}})
-    write(os.path.join(D, "recipe/spruce_chair.json"), {
-        "type": "minecraft:crafting_shaped", "category": "misc",
-        "pattern": ["S  ", "SSS", "T T"],
-        "key": {"S": {"item": "minecraft:spruce_planks"}, "T": {"item": "minecraft:stick"}},
-        "result": {"id": "mancala:spruce_chair", "count": 2}})
     # board is broken by hand only (no tool speeds it up); chairs like any wooden block
-    write(os.path.join(ROOT, "data/minecraft/tags/block/mineable/axe.json"), {"replace": False, "values": ["mancala:spruce_chair"]})
 
 
 # ---------------------------------------------------------------- textures

@@ -21,7 +21,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -44,15 +43,14 @@ public class MancalaMod {
                     .strength(3.34f, 3.0f).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredBlock<SpruceChairBlock> SPRUCE_CHAIR = BLOCKS.register("spruce_chair",
             () -> new SpruceChairBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL)
-                    .strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+                    .strength(3.34f, 3.0f).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<com.goob472.mancala.block.ChairSideBlock> CHAIR_SIDE = BLOCKS.register("chair_side",
             () -> new com.goob472.mancala.block.ChairSideBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL)
-                    .strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion().noLootTable()));
+                    .strength(3.34f, 3.0f).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredItem<BlockItem> MANCALA_BOARD_ITEM = ITEMS.register("mancala_board",
             () -> new BlockItem(MANCALA_BOARD.get(), new Item.Properties().stacksTo(16)));
-    public static final DeferredItem<BlockItem> SPRUCE_CHAIR_ITEM = ITEMS.registerSimpleBlockItem(SPRUCE_CHAIR);
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MancalaBoardBlockEntity>> BOARD_BE =
@@ -72,7 +70,6 @@ public class MancalaMod {
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
                     .displayItems((params, out) -> {
                         out.accept(MANCALA_BOARD_ITEM.get());
-                        out.accept(SPRUCE_CHAIR_ITEM.get());
                     })
                     .build());
 
@@ -84,14 +81,6 @@ public class MancalaMod {
         ENTITIES.register(modBus);
         TABS.register(modBus);
         modBus.addListener(ModNetwork::register);
-        modBus.addListener(this::addCreative);
         NeoForge.EVENT_BUS.register(ServerEvents.class);
-    }
-
-    /** Also list the chair with vanilla's functional blocks, next to the other seating-like blocks. */
-    private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(SPRUCE_CHAIR_ITEM);
-        }
     }
 }

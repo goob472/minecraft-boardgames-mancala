@@ -24,7 +24,7 @@ Place it on a table made of **two solid blocks side by side, one block tall, sta
 - the **blue** chair on your side (player 1)
 - the **red** chair on the far side (player 2)
 
-If the spot doesn't fit, a chat message says what is missing. **Spruce Chairs** can also be crafted on their own (spruce planks in a chair shape with two sticks; makes 2).
+If the spot doesn't fit, a chat message says what is missing. The chairs only come with the board: they aren't items of their own, and breaking a chair breaks the whole board.
 
 ## Playing
 
