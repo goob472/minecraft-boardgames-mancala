@@ -1,0 +1,20 @@
+package com.goob472.mancala;
+
+import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+public final class ServerEvents {
+    private ServerEvents() {}
+
+    /** The CPU villager is a game piece: no trading, no head-shaking. */
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getTarget().getTags().contains(MancalaBoardBlockEntity.CPU_TAG)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (event.getTarget().getTags().contains(MancalaBoardBlockEntity.CPU_TAG)) event.setCanceled(true);
+    }
+}

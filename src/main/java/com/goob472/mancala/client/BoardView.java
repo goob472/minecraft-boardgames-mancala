@@ -1,0 +1,152 @@
+package com.goob472.mancala.client;
+
+import com.goob472.mancala.block.MancalaBoardBlock;
+import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
+import com.goob472.mancala.entity.SeatEntity;
+import com.goob472.mancala.game.BoardGeometry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** Client-side state of the board view: which board, top-down or from the chair, and the hovered pit. */
+public final class BoardView {
+    public enum Mode { NONE, TOP, CHAIR }
+
+    public static Mode mode = Mode.NONE;
+    public static BlockPos board;
+    public static int hovered = -1;
+
+    private static final Matrix4f proj = new Matrix4f(), view = new Matrix4f();
+    private static Vec3 camPos = Vec3.ZERO;
+    private static boolean haveMatrices;
+    private static int grace;
+
+    private BoardView() {}
+
+    public static void enter(BlockPos pos) {
+        board = pos.immutable();
+        grace = 40;
+        toTop();
+    }
+
+    public static void toTop() {
+        if (board == null) return;
+        mode = Mode.TOP;
+        haveMatrices = false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof MancalaScreen)) mc.setScreen(new MancalaScreen());
+    }
+
+    public static void toChair() {
+        mode = Mode.CHAIR;
+        hovered = -1;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof MancalaScreen) mc.setScreen(null);
+    }
+
+    public static void exit() {
+        mode = Mode.NONE;
+        board = null;
+        hovered = -1;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof MancalaScreen) mc.setScreen(null);
+    }
+
+    public static MancalaBoardBlockEntity be() {
+        Minecraft mc = Minecraft.getInstance();
+        if (board == null || mc.level == null) return null;
+        return mc.level.getBlockEntity(board) instanceof MancalaBoardBlockEntity b ? b : null;
+    }
+
+    public static int mySide(MancalaBoardBlockEntity be) {
+        Minecraft mc = Minecraft.getInstance();
+        return be == null || mc.player == null ? -1 : be.sideOf(mc.player.getUUID());
+    }
+
+    /** Which side's point of view to use: your own seat, else the side you are standing on. */
+    public static int viewSide(MancalaBoardBlockEntity be) {
+        int s = mySide(be);
+        if (s >= 0) return s;
+        Minecraft mc = Minecraft.getInstance();
+        if (be == null || mc.player == null) return 0;
+        double[] l = BoardGeometry.toLocal(be.getBlockPos(), be.facing(), mc.player.position());
+        return l[1] > 8 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ camera
+    public static Vec3 topCameraPos() {
+        if (mode != Mode.TOP) return null;
+        MancalaBoardBlockEntity be = be();
+        if (be == null) return null;
+        Minecraft mc = Minecraft.getInstance();
+        double half = Math.toRadians(mc.options.fov().get()) / 2.0;
+        double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        double h = Math.max(1.3 / (aspect * Math.tan(half)), 0.95 / Math.tan(half));
+        Vec3 c = BoardGeometry.toWorld(be.getBlockPos(), be.facing(), 16, BoardGeometry.TOP_Y, 8);
+        return c.add(0, h, 0);
+    }
+
+    public static float topYaw() {
+        MancalaBoardBlockEntity be = be();
+        if (be == null) return 0;
+        Direction f = be.facing();
+        return (viewSide(be) == 0 ? f : f.getOpposite()).toYRot();
+    }
+
+    public static void captureMatrices(Matrix4f projection, Matrix4f modelView, Vec3 cameraPos) {
+        proj.set(projection);
+        view.set(modelView);
+        camPos = cameraPos;
+        haveMatrices = true;
+    }
+
+    /** Pit under the mouse in top-down mode (GUI coordinates), or -1. */
+    public static int pick(double mouseX, double mouseY, int guiW, int guiH) {
+        MancalaBoardBlockEntity be = be();
+        if (be == null || !haveMatrices) return -1;
+        float nx = (float) (mouseX / guiW * 2 - 1), ny = (float) (1 - mouseY / guiH * 2);
+        Matrix4f inv = new Matrix4f(proj).mul(view).invert();
+        Vector3f near = inv.transformProject(new Vector3f(nx, ny, -1));
+        Vector3f far = inv.transformProject(new Vector3f(nx, ny, 1));
+        Vec3 o = camPos.add(near.x, near.y, near.z);
+        Vec3 d = new Vec3(far.x - near.x, far.y - near.y, far.z - near.z);
+        double planeY = be.getBlockPos().getY() + BoardGeometry.TOP_Y / 16.0;
+        if (Math.abs(d.y) < 1e-6) return -1;
+        double t = (planeY - o.y) / d.y;
+        if (t < 0) return -1;
+        Vec3 hit = o.add(d.scale(t));
+        double[] l = BoardGeometry.toLocal(be.getBlockPos(), be.facing(), hit);
+        return BoardGeometry.slotAt(l[0], l[1], 0.35);
+    }
+
+    // ------------------------------------------------------------------ tick
+    public static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mode == Mode.NONE || mc.player == null) return;
+        MancalaBoardBlockEntity be = be();
+        if (be == null || !(mc.level.getBlockState(board).getBlock() instanceof MancalaBoardBlock)) { exit(); return; }
+        if (mc.player.position().distanceToSqr(Vec3.atCenterOf(board)) > 8 * 8) { exit(); return; }
+        if (grace > 0) grace--;
+        boolean seated = mc.player.getVehicle() instanceof SeatEntity;
+        if (grace == 0 && !seated && mySide(be) < 0) { exit(); return; }
+        if (mode == Mode.TOP && !(mc.screen instanceof MancalaScreen)) {
+            if (mc.screen == null) mode = Mode.CHAIR; // screen closed some other way
+        }
+        if (mode == Mode.CHAIR) {
+            hovered = -1;
+            HitResult hr = mc.hitResult;
+            if (hr instanceof BlockHitResult bhr && hr.getType() == HitResult.Type.BLOCK) {
+                var state = mc.level.getBlockState(bhr.getBlockPos());
+                if (state.getBlock() instanceof MancalaBoardBlock && MancalaBoardBlock.mainPos(bhr.getBlockPos(), state).equals(board)) {
+                    double[] l = BoardGeometry.toLocal(board, be.facing(), bhr.getLocation());
+                    hovered = BoardGeometry.slotAt(l[0], l[1], 0.3);
+                }
+            }
+        }
+    }
+}

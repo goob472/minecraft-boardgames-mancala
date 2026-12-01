@@ -1,0 +1,97 @@
+package com.goob472.mancala.client;
+
+import com.goob472.mancala.MancalaMod;
+import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+
+@Mod(value = MancalaMod.MODID, dist = Dist.CLIENT)
+public class MancalaClient {
+    public static final KeyMapping TOGGLE_VIEW = new KeyMapping("key.mancala.toggle_view", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.mancala");
+
+    public MancalaClient(IEventBus modBus) {
+        modBus.addListener(MancalaClient::registerRenderers);
+        modBus.addListener(MancalaClient::registerKeys);
+        modBus.addListener(MancalaClient::registerLayers);
+        NeoForge.EVENT_BUS.addListener(MancalaClient::onTick);
+        NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLayer);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) -> {
+            if (BoardView.mode == BoardView.Mode.TOP) e.setCanceled(true);
+        });
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers e) {
+        e.registerBlockEntityRenderer(MancalaMod.BOARD_BE.get(), BoardRenderer::new);
+        e.registerEntityRenderer(MancalaMod.SEAT.get(), NoopRenderer::new);
+    }
+
+    private static void registerKeys(RegisterKeyMappingsEvent e) {
+        e.register(TOGGLE_VIEW);
+    }
+
+    private static void registerLayers(RegisterGuiLayersEvent e) {
+        e.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(MancalaMod.MODID, "board_hud"),
+                (g, delta) -> renderHud(g));
+    }
+
+    private static void onTick(ClientTickEvent.Post e) {
+        BoardView.tick();
+        while (TOGGLE_VIEW.consumeClick()) {
+            if (BoardView.mode == BoardView.Mode.CHAIR && BoardView.board != null) BoardView.toTop();
+        }
+    }
+
+    private static void onRenderLevel(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && BoardView.mode == BoardView.Mode.TOP) {
+            BoardView.captureMatrices(e.getProjectionMatrix(), e.getModelViewMatrix(), e.getCamera().getPosition());
+        }
+    }
+
+    private static void onRenderHand(RenderHandEvent e) {
+        if (BoardView.mode == BoardView.Mode.TOP) e.setCanceled(true);
+    }
+
+    private static void onRenderLayer(RenderGuiLayerEvent.Pre e) {
+        if (BoardView.mode == BoardView.Mode.TOP && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) e.setCanceled(true);
+    }
+
+    /** From-the-chair HUD: status at the top, hint to go back to the top-down view. */
+    private static void renderHud(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (BoardView.mode != BoardView.Mode.CHAIR || mc.options.hideGui || mc.screen != null) return;
+        MancalaBoardBlockEntity be = BoardView.be();
+        if (be == null) return;
+        List<Component> lines = BoardStatus.lines(be);
+        int w = g.guiWidth();
+        int top = 6;
+        for (int i = 0; i < lines.size(); i++) g.drawCenteredString(mc.font, lines.get(i), w / 2, top + i * 12, 0xFFFFFF);
+        g.drawCenteredString(mc.font, Component.translatable("ui.mancala.chair_hint", TOGGLE_VIEW.getTranslatedKeyMessage()),
+                w / 2, top + lines.size() * 12 + 2, 0xA0A0A0);
+        if (BoardView.hovered >= 0) {
+            int s = BoardView.hovered;
+            g.drawCenteredString(mc.font, Component.translatable("ui.mancala.pit_tip", be.pits[s]), w / 2, g.guiHeight() / 2 + 10, 0xFFFFFF);
+        }
+    }
+}

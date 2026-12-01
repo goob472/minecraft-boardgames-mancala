@@ -1,0 +1,88 @@
+package com.goob472.mancala.client;
+
+import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
+import com.goob472.mancala.blockentity.MancalaBoardBlockEntity.Phase;
+import com.goob472.mancala.game.MancalaRules;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The status text shown in the board screen and the from-the-chair HUD. */
+public final class BoardStatus {
+    private BoardStatus() {}
+
+    public static MutableComponent name(MancalaBoardBlockEntity be, int side) {
+        String n = be.names[side].isEmpty() ? (side == 0 ? "Blue" : "Red") : be.names[side];
+        return Component.literal(n).withStyle(side == 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
+    }
+
+    public static Component currency(MancalaBoardBlockEntity be, int amount, int currency) {
+        return Component.translatable(currency == 1 ? "ui.mancala.diamonds" : "ui.mancala.emeralds", amount);
+    }
+
+    public static List<Component> lines(MancalaBoardBlockEntity be) {
+        List<Component> out = new ArrayList<>();
+        int me = BoardView.mySide(be);
+        int other = me < 0 ? -1 : 1 - me;
+        switch (be.phase) {
+            case WAITING -> {
+                if (me >= 0) out.add(Component.translatable("ui.mancala.waiting", other + 1));
+                else out.add(Component.translatable("ui.mancala.sit_to_play"));
+            }
+            case BETTING -> {
+                int first = be.firstPlayer;
+                if (be.proposedBet < 0) {
+                    if (me == first) out.add(Component.translatable("ui.mancala.you_first_bet"));
+                    else out.add(Component.translatable("ui.mancala.choosing_bet", name(be, first)));
+                } else if (me == 1 - first) {
+                    out.add(Component.translatable("ui.mancala.bet_offer", name(be, first), currency(be, be.proposedBet, be.currency)));
+                } else {
+                    out.add(Component.translatable("ui.mancala.bet_waiting", name(be, 1 - first), currency(be, be.proposedBet, be.currency)));
+                }
+            }
+            case PLAYING -> {
+                if (be.turn == me) out.add(Component.translatable("ui.mancala.your_turn").withStyle(ChatFormatting.GREEN));
+                else if (be.isCpu() && be.turn == be.cpuSide) out.add(Component.translatable("ui.mancala.cpu_thinking"));
+                else out.add(Component.translatable("ui.mancala.turn_of", name(be, be.turn)));
+                out.add(score(be));
+                if (be.bet > 0) out.add(Component.translatable("ui.mancala.bet_each", currency(be, be.bet, be.currency)).withStyle(ChatFormatting.GRAY));
+            }
+            case FINISHED -> {
+                if (be.winner == 2) out.add(Component.translatable("ui.mancala.draw").withStyle(ChatFormatting.YELLOW));
+                else if (be.winner == me) out.add(Component.translatable("ui.mancala.you_win").withStyle(ChatFormatting.GREEN));
+                else out.add(Component.translatable("ui.mancala.wins", name(be, be.winner)));
+                out.add(score(be));
+                if (be.bet > 0 && be.winner == me) out.add(Component.translatable("ui.mancala.won_bet", currency(be, be.bet * 2, be.currency)).withStyle(ChatFormatting.GREEN));
+            }
+            case CANCELLED -> {
+                if (be.eventKey.equals("event.mancala.declined")) out.add(Component.translatable("ui.mancala.declined", name(be, be.eventArg)));
+                else out.add(Component.translatable("ui.mancala.cancelled"));
+            }
+        }
+        Component ev = recentEvent(be);
+        if (ev != null) out.add(ev);
+        return out;
+    }
+
+    private static Component score(MancalaBoardBlockEntity be) {
+        return Component.empty().append(name(be, 0)).append(" " + be.pits[MancalaRules.STORE_0] + "  -  " + be.pits[MancalaRules.STORE_1] + " ").append(name(be, 1));
+    }
+
+    private static Component recentEvent(MancalaBoardBlockEntity be) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.level.getGameTime() - be.eventTime > 60) return null;
+        return switch (be.eventKey) {
+            case "event.mancala.extra_turn" -> Component.translatable("event.mancala.extra_turn", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW);
+            case "event.mancala.capture" -> Component.translatable("event.mancala.capture", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW);
+            case "event.mancala.first" -> be.phase == Phase.PLAYING || be.phase == Phase.BETTING
+                    ? Component.translatable("event.mancala.first", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW) : null;
+            case "event.mancala.forfeit" -> Component.translatable("event.mancala.forfeit", name(be, 1 - be.eventArg)).withStyle(ChatFormatting.YELLOW);
+            case "event.mancala.abandoned" -> Component.translatable("event.mancala.abandoned").withStyle(ChatFormatting.YELLOW);
+            default -> null;
+        };
+    }
+}
