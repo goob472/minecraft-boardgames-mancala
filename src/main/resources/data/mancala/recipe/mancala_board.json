@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RWR",
+    "SLS"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:red_carpet"
+    },
+    "W": {
+      "item": "minecraft:white_carpet"
+    },
+    "S": {
+      "item": "minecraft:spruce_slab"
+    },
+    "L": {
+      "item": "minecraft:spruce_log"
+    }
+  },
+  "result": {
+    "id": "mancala:mancala_board",
+    "count": 1
+  }
+}

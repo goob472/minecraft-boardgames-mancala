@@ -1,0 +1,271 @@
+<title>Mancala Board Designs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: intro, one wide voxel viewport with marble-layout and camera controls, a count strip that mirrors the board, then spec notes. */
+:root{
+  --bg:#eef1ec; --card:#ffffff; --fg:#1d231f; --muted:#5d6961; --line:#d5dcd5;
+  --accent:#b02a2a; --stage:#c3d4e0; --stage2:#e6eef3; --wood:#946c40; --woodfg:#fff6e8; --pit:#5e4228;
+  --display:"Pixelify Sans", "Courier New", monospace;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#131714; --card:#1b201c; --fg:#e7ebe6; --muted:#9aa59c; --line:#2d352f;
+  --accent:#e0575a; --stage:#1f2a33; --stage2:#2a3742; --wood:#7a5833; --woodfg:#fff6e8; --pit:#4a3420; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#131714; --card:#1b201c; --fg:#e7ebe6; --muted:#9aa59c; --line:#2d352f;
+  --accent:#e0575a; --stage:#1f2a33; --stage2:#2a3742; --wood:#7a5833; --woodfg:#fff6e8; --pit:#4a3420; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding-block:32px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:24px}
+header{display:flex;flex-direction:column;gap:8px;max-width:72ch}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,40px);margin:0;letter-spacing:.5px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.stage{position:relative;background:linear-gradient(var(--stage2), var(--stage));aspect-ratio:16/10;max-width:100%}
+.stage canvas{width:100%;height:100%;display:block;image-rendering:pixelated;cursor:grab;touch-action:none}
+.stage canvas:active{cursor:grabbing}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar.views{position:absolute;right:12px;bottom:12px}
+.bar.layouts{position:absolute;left:12px;top:12px}
+.bar .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg);background:var(--card);padding:3px 6px;border-radius:3px;border:1px solid var(--line)}
+.bar button{font:500 12px var(--body);background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:5px 10px;cursor:pointer}
+.bar button:hover{border-color:var(--accent)}
+.bar button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.counts{padding:14px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.counts h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.strip-scroll{overflow-x:auto}
+.strip{display:grid;grid-template-columns:44px repeat(6,40px) 44px;grid-template-rows:30px 30px;gap:4px;background:var(--wood);padding:6px;border-radius:4px;width:max-content;font-variant-numeric:tabular-nums}
+.strip span{background:var(--pit);color:var(--woodfg);display:grid;place-items:center;border-radius:10px;font:600 13px var(--body)}
+.strip .store{grid-row:1/3;border-radius:14px}
+.strip .big{box-shadow:inset 0 0 0 2px #f2d13a}
+.counts p{margin:0;font-size:12.5px;color:var(--muted)}
+.info{padding:18px 20px 20px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 32px}
+.info h2{font-family:var(--display);font-weight:500;font-size:24px;margin:0;grid-column:1/-1}
+.info div{min-width:0}
+.info h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+.info ul{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Mancala Board Designs</h1>
+    <p>Revision 3: the thin 1×2 Spruce Log Trough on two oak blocks, now with the two spruce chairs that appear when the board is placed. Switch marble layouts to see how pits look from empty up to a heap of 11.</p>
+    <span class="hint">Drag to turn. Scroll or pinch-zoom buttons to get closer. Double-click to reset.</span>
+  </header>
+
+  <article class="card">
+    <div class="stage">
+      <canvas id="c0" width="800" height="500" aria-label="Mancala table with two chairs, rotatable 3D view"></canvas>
+      <div class="bar layouts"><span class="lbl">Marbles</span>
+        <button data-l="start" aria-pressed="false">Start (4 each)</button>
+        <button data-l="mid" aria-pressed="true">Mid-game</button>
+        <button data-l="ladder" aria-pressed="false">0 to 11 ladder</button></div>
+      <div class="bar views">
+        <button data-v="close">Close-up</button><button data-v="seat">From the chair</button><button data-v="corner">Whole table</button><button data-v="top">Top</button>
+        <button data-z="1.25" aria-label="Zoom in">+</button><button data-z="0.8" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="counts">
+      <h3>Marbles per pit, as laid out above</h3>
+      <div class="strip-scroll"><div class="strip" id="strip"></div></div>
+      <p>Top row is player 2 (red store, left). Bottom row is player 1 (blue store, right). Up to 6 marbles lie flat in a pit; more stack into a second and third layer, so a pit of 11 heaps above the rim and is easy to spot from across the table.</p>
+    </div>
+    <div class="info">
+      <h2>Spruce Log Trough with chairs</h2>
+      <div><h3>Board</h3><ul>
+        <li>1×2 footprint, 1.25 pixels tall, on a 32 × 16 red zigzag cloth</li>
+        <li>Pits 2.75 × 4 pixels, stores 3.25 × 9 pixels</li>
+        <li>Marbles are drawn live from the game state, in stacked layers</li>
+      </ul></div>
+      <div><h3>Chairs</h3><ul>
+        <li>Placed automatically, one on each long side, centered on the board and facing it</li>
+        <li>Only placed where there is room: an air or replaceable block at floor level</li>
+        <li>Spruce planks, 12 × 12 seat at 9 pixels high, ladder back to 20 pixels</li>
+        <li>Right-click to sit. Sitting in a chair joins that side of the game</li>
+        <li>Breaking the board removes the chairs it placed</li>
+      </ul></div>
+    </div>
+  </article>
+</div>
+
+<script>
+(()=>{
+// grid: 4 cells per Minecraft pixel, 64 per block. x: 16 pad + 2 blocks + 16 pad; z: chair block, table block, chair block.
+const SX=160, SZ=192, SY=88, OX=16, OZ=64, G=4;   // G = grass slab thickness; table blocks sit on it
+const I=(x,y,z)=>(y*SZ+z)*SX+x;
+const h3=(a,b,c)=>{let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,1274126177);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n>>>0)/4294967296;};
+const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const md=(a,n)=>((a%n)+n)%n;
+
+const OAK=1, CLOTH=2, WOOD=3, FLOOR=4, GRASS=5, CHAIR=6, PAINT_A=10, PAINT_B=11, MARBLE=20, SHINE=40;
+const MARBLES=['#6ccf3c','#d24fd0','#5fb6e8','#f2d13a','#f08a2c','#f28ab0','#34b5b0','#9a54d6'].map(hex);
+const pal=(l,b,m,d,s)=>({l:hex(l),b:hex(b),m:hex(m),d:hex(d),s:hex(s)});
+function plank(u,v,p,seed){
+  const row=Math.floor(v/4), inr=md(v,4);
+  if(inr===3) return p.s;
+  if(md(u+row*7,16)===0) return p.d;
+  const n=h3(Math.floor(u/3)+row*11,v,seed);
+  return n<.18?p.l:n<.62?p.b:n<.88?p.m:p.d;
+}
+const OAKP=pal('#c29d62','#b08a54','#9e7a47','#86663a','#6b4f2a');
+const TOPP=pal('#a47c4c','#946c40','#84603a','#6e4e2e','#5a3e22');
+const CHP=pal('#86643c','#765634','#694b2d','#5a3f25','#47311c');
+const BARK=['#3c2a1a','#2e2012','#4a3622','#36261a'].map(hex), RING=[hex('#a88050'),hex('#8a663c')];
+const GRASSC=['#6fa53a','#5e9431','#7ab546','#68a038'].map(hex), DIRT=hex('#86603e');
+const FLOORC=hex('#5e4228'), PA=hex('#b8322c'), PB=hex('#2f5fb8');
+
+const TY=G+64;                       // table top (top of oak blocks)
+const B0=TY+2, T=TY+7, DEPTH=3;      // board on 2-cell cloth, 5 cells tall
+const BX0=OX+4, BX1=OX+124, BZ0=OZ+11, BZ1=OZ+53;
+const PITS=[]; // order: A row (far, player 2) left->right, B row (near, player 1) left->right, storeL, storeR
+for(let i=0;i<6;i++) PITS.push({x:OX+23+14*i,z:OZ+14,w:11,d:16,r:3});
+for(let i=0;i<6;i++) PITS.push({x:OX+23+14*i,z:OZ+34,w:11,d:16,r:3});
+PITS.push({x:OX+8,z:OZ+14,w:13,d:36,r:4,store:1}); PITS.push({x:OX+107,z:OZ+14,w:13,d:36,r:4,store:1});
+function inPit(p,x,z){ const dx=x-p.x, dz=z-p.z; if(dx<0||dz<0||dx>=p.w||dz>=p.d) return false;
+  const ex=Math.min(dx,p.w-1-dx), ez=Math.min(dz,p.d-1-dz), cx=Math.max(0,p.r-ex-.5), cz=Math.max(0,p.r-ez-.5);
+  return cx*cx+cz*cz<=p.r*p.r; }
+const pitAt=(x,z)=>PITS.find(p=>inPit(p,x,z));
+function inBoard(x,y,z){ const inset=y===B0?2:y===B0+1?1:0, xi=y===B0?1:0;
+  return z>=BZ0+inset && z<BZ1-inset && x>=BX0+xi && x<BX1-xi; }
+
+// marble slots inside a pit (x,z offsets of a 3x3 marble; layer = y step of 3)
+const PIT_SLOTS=[[2,1,0],[6,3,0],[2,6,0],[6,8,0],[2,11,0],[6,12,0],
+                 [4,3,1],[4,8,1],[7,5,1],[7,10,1],[4,12,1],
+                 [5,6,2],[2,8,2],[5,10,2]];
+const STORE_SLOTS=[]; for(let r=0;r<8;r++)for(let c=0;c<3;c++) STORE_SLOTS.push([1+c*4+(r%2), 2+r*4, 0]);
+for(let r=0;r<7;r++)for(let c=0;c<2;c++) STORE_SLOTS.push([3+c*4, 4+r*4, 1]);
+
+const LAYOUTS={
+  start:{A:[4,4,4,4,4,4],B:[4,4,4,4,4,4],L:0,R:0},
+  mid:{A:[0,11,2,5,1,3],B:[1,6,0,3,2,4],L:4,R:6},
+  ladder:{A:[6,7,8,9,10,11],B:[0,1,2,3,4,5],L:5,R:18},
+};
+
+const g=new Uint8Array(SX*SY*SZ);
+function fill(x0,y0,z0,x1,y1,z1,m){ for(let y=y0;y<y1;y++)for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) g[I(x,y,z)]=m; }
+function chair(facePlusZ, z0){ // z0 = min z of the 48-cell seat; back on the side away from the table
+  const x0=OX+64-24, x1=x0+48, z1=z0+48, P=4;
+  const backZ0 = facePlusZ? z0 : z1-8;            // back posts 2px deep
+  for(const [lx,lz] of [[x0,z0],[x1-8,z0],[x0,z1-8],[x1-8,z1-8]]) fill(lx,G,lz,lx+8,G+7*P,lz+8,CHAIR);
+  fill(x0,G+7*P,z0,x1,G+9*P,z1,CHAIR);             // seat
+  for(const lx of [x0,x1-8]) fill(lx,G+9*P,backZ0,lx+8,G+20*P,backZ0+8,CHAIR); // posts
+  fill(x0+8,G+12*P,backZ0+2,x1-8,G+13*P+2,backZ0+6,CHAIR);   // middle rail
+  fill(x0,G+17*P,backZ0,x1,G+20*P,backZ0+8,CHAIR);           // top rail
+  fill(x0+8,G+3*P,z0+2,x1-8,G+4*P,z0+6,CHAIR); fill(x0+8,G+3*P,z1-6,x1-8,G+4*P,z1-2,CHAIR); // stretchers
+}
+function build(layout){
+  g.fill(0);
+  fill(0,0,0,SX,G,SZ,GRASS);
+  fill(OX,G,OZ,OX+128,TY,OZ+64,OAK);
+  fill(OX,TY,OZ,OX+128,TY+2,OZ+64,CLOTH);
+  for(let y=B0;y<T;y++)for(let z=BZ0;z<BZ1;z++)for(let x=BX0;x<BX1;x++) if(inBoard(x,y,z)) g[I(x,y,z)]=WOOD;
+  for(let z=BZ0;z<BZ1;z++)for(let x=BX0;x<BX1;x++){ if(!pitAt(x,z)) continue;
+    for(let y=T-DEPTH;y<T;y++) g[I(x,y,z)]=0; g[I(x,T-DEPTH-1,z)]=FLOOR; }
+  for(let y=B0;y<T-1;y++)for(let z=BZ0;z<BZ1;z++)for(const [x,m] of [[OX+5,PAINT_A],[OX+6,PAINT_A],[OX+121,PAINT_B],[OX+122,PAINT_B]]) if(g[I(x,y,z)]===WOOD) g[I(x,y,z)]=m;
+  chair(true, OZ-4-48); chair(false, OZ+64+4);
+  const L=LAYOUTS[layout], counts=[...L.A,...L.B,L.L,L.R];
+  let k=0;
+  PITS.forEach((p,pi)=>{ const slots=p.store?STORE_SLOTS:PIT_SLOTS;
+    for(let n=0;n<Math.min(counts[pi],slots.length);n++){ const [ox,oz,ly]=slots[n]; const c=Math.floor(h3(p.x,p.z*3+n,7)*MARBLES.length);
+      const y0=T-DEPTH+ly*3;
+      for(let y=0;y<3;y++)for(let zz=0;zz<3;zz++)for(let xx=0;xx<3;xx++)
+        g[I(p.x+ox+xx,y0+y,p.z+oz+zz)]=(y===2&&xx===0&&zz===0)?SHINE+c:MARBLE+c; } k++; });
+  // count strip
+  const s=document.getElementById('strip'); s.innerHTML='';
+  const cell=(v,cls,col,row)=>{const e=document.createElement('span'); e.textContent=v; e.className=cls+(v>=10?' big':''); e.style.gridColumn=col; e.style.gridRow=row; s.appendChild(e);};
+  cell(L.L,'store',1,'1 / 3'); cell(L.R,'store',8,'1 / 3');
+  L.A.forEach((v,i)=>cell(v,'',i+2,1)); L.B.forEach((v,i)=>cell(v,'',i+2,2));
+}
+
+function clothColor(px,pz){ // px 0..31, pz 0..15
+  if(px===0||px===31) return md(pz,2)?'#ece3d6':'#b02a2a';
+  if(pz===0||pz===15||px===1||px===30) return '#6a1616';
+  const zz=md(pz+Math.abs(md(px,4)-2),5); return zz===0?'#ece3d6':(zz===3?'#8e1f1f':'#b02a2a'); }
+const cc={}; const cloth=(a,b)=>cc[a*16+b]||(cc[a*16+b]=hex(clothColor(a,b)));
+
+const FACE=[[0.6,0.6],[0.5,1.0],[0.8,0.8]];
+function color(m,x,y,z,ax,sg){
+  if(m===GRASS){ if(ax===1&&sg>0) return GRASSC[Math.floor(h3(x>>2,z>>2,4)*4)]; return y===G-1?GRASSC[1]:DIRT; }
+  if(m===OAK){ const u=ax===1?x>>2:(ax===0?z>>2:x>>2), v=ax===1?z>>2:(TY-1-y)>>2; return plank(u,v,OAKP,3); }
+  if(m===CHAIR){ const u=ax===1?x>>2:(ax===0?z>>2:x>>2), v=ax===1?z>>2:y>>2; return plank(u,v,CHP,11); }
+  if(m===CLOTH) return cloth((x-OX)>>2,(z-OZ)>>2);
+  if(m>=SHINE) return mix(MARBLES[m-SHINE],[255,255,255],.55);
+  if(m>=MARBLE) return MARBLES[m-MARBLE];
+  if(m===PAINT_A) return PA; if(m===PAINT_B) return PB;
+  if(m===FLOOR) return mix(FLOORC,[0,0,0],h3(x>>2,z>>2,9)*.12);
+  if(ax===0){ const r=Math.hypot((z-OZ-32)/4,(y-TY+4)/4); return RING[md(Math.floor(r*1.1),2)]; }
+  if(ax===1&&sg>0&&y===T-1) return plank(x>>2,z>>2,TOPP,5);
+  const v=ax===1?z>>2:y, u=x>>2; return BARK[Math.floor(h3(v,Math.floor(u/3),7)*4)];
+}
+
+const BC=[OX+64, TY+4, OZ+32];
+const VIEWS={
+  close:{yaw:1.25,pitch:0.82,zoom:1.7,c:BC},
+  seat:{yaw:Math.PI/2+0.0001,pitch:0.95,zoom:2.0,c:[OX+64,TY+4,OZ+36]},
+  corner:{yaw:0.95,pitch:0.5,zoom:1,c:[OX+64,44,OZ+32]},
+  top:{yaw:Math.PI/2,pitch:1.5,zoom:1.9,c:BC},
+};
+const cv=document.getElementById('c0'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height, img=ctx.createImageData(W,H), px=img.data;
+const st={}; const setView=v=>{Object.assign(st,{yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,c:v.c.slice()});};
+setView(VIEWS.close);
+const HI=[SX,SY,SZ];
+function trace(ox,oy,oz,dx,dy,dz){
+  let t0=-1e9,t1=1e9,ax=0; const o=[ox,oy,oz],dv=[dx,dy,dz];
+  for(let a=0;a<3;a++){ if(Math.abs(dv[a])<1e-9){ if(o[a]<0||o[a]>HI[a]) return null; continue; }
+    let ta=(0-o[a])/dv[a], tb=(HI[a]-o[a])/dv[a]; if(ta>tb){const q=ta;ta=tb;tb=q;}
+    if(ta>t0){t0=ta;ax=a;} if(tb<t1)t1=tb; }
+  if(t1<t0||t1<0) return null;
+  const t=t0+1e-4; let x=Math.min(SX-1,Math.max(0,Math.floor(ox+dx*t))), y=Math.min(SY-1,Math.max(0,Math.floor(oy+dy*t))), z=Math.min(SZ-1,Math.max(0,Math.floor(oz+dz*t)));
+  const sx=dx>0?1:-1, sy=dy>0?1:-1, sz=dz>0?1:-1, tdx=Math.abs(1/dx), tdy=Math.abs(1/dy), tdz=Math.abs(1/dz);
+  let tmx=isFinite(tdx)?((dx>0?x+1:x)-ox)/dx:1e9, tmy=isFinite(tdy)?((dy>0?y+1:y)-oy)/dy:1e9, tmz=isFinite(tdz)?((dz>0?z+1:z)-oz)/dz:1e9;
+  let sg=ax===0?-sx:ax===1?-sy:-sz;
+  for(let i=0;i<900;i++){
+    const m=g[I(x,y,z)]; if(m) return [m,x,y,z,ax,sg];
+    if(tmx<tmy&&tmx<tmz){ x+=sx; if(x<0||x>=SX) return null; tmx+=tdx; ax=0; sg=-sx; }
+    else if(tmy<tmz){ y+=sy; if(y<0||y>=SY) return null; tmy+=tdy; ax=1; sg=-sy; }
+    else { z+=sz; if(z<0||z>=SZ) return null; tmz+=tdz; ax=2; sg=-sz; }
+  }
+  return null;
+}
+const occ=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<SX&&y<SY&&z<SZ&&g[I(x,y,z)]!==0;
+function shade(h){ const [m,x,y,z,ax,sg]=h; const c=color(m,x,y,z,ax,sg); let f=FACE[ax][sg<0?0:1];
+  const nx=x+(ax===0?sg:0), ny=y+(ax===1?sg:0), nz=z+(ax===2?sg:0); let n=0;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ if(!a&&!b) continue;
+    n+= ax===0?occ(nx,ny+a,nz+b): ax===1?occ(nx+a,ny,nz+b): occ(nx+a,ny+b,nz); }
+  f*=1-0.055*n; return [c[0]*f,c[1]*f,c[2]*f]; }
+function render(step){
+  const cp=Math.cos(st.pitch), cx=cp*Math.cos(st.yaw), cy=Math.sin(st.pitch), cz=cp*Math.sin(st.yaw);
+  const fx=-cx,fy=-cy,fz=-cz; let rx=-fz, rz=fx; const rl=Math.hypot(rx,rz)||1; rx/=rl; rz/=rl;
+  const ux=-rz*fy, uy=rz*fx-rx*fz, uz=rx*fy;
+  const sc=250/W/st.zoom, C=st.c;
+  px.fill(0);
+  for(let sy=0;sy<H;sy+=step)for(let sx=0;sx<W;sx+=step){
+    const a=(sx+step/2-W/2)*sc, b=(H/2-sy-step/2)*sc;
+    const hit=trace(C[0]+rx*a+ux*b+cx*400, C[1]+uy*b+cy*400, C[2]+rz*a+uz*b+cz*400, fx,fy,fz); if(!hit) continue;
+    const c=shade(hit);
+    for(let j=0;j<step&&sy+j<H;j++)for(let i=0;i<step&&sx+i<W;i++){ const o=((sy+j)*W+sx+i)*4; px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255; }
+  }
+  ctx.putImageData(img,0,0);
+}
+let drag=null, raf=0, pending=1;
+const req=s=>{pending=s; if(!raf) raf=requestAnimationFrame(()=>{raf=0;render(pending);});};
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:st.yaw,pitch:st.pitch};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{ if(!drag) return;
+  st.yaw=drag.yaw+(e.clientX-drag.x)*0.01; st.pitch=Math.max(0.08,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*0.008)); req(4); });
+const end=()=>{ if(drag){drag=null;req(1);} };
+cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+let wt=0; cv.addEventListener('wheel',e=>{e.preventDefault(); st.zoom=Math.max(0.6,Math.min(5,st.zoom*(e.deltaY<0?1.12:0.89))); req(4); clearTimeout(wt); wt=setTimeout(()=>req(1),180);},{passive:false});
+cv.addEventListener('dblclick',()=>{setView(VIEWS.close);req(1);});
+document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{setView(VIEWS[b.dataset.v]);req(1);}));
+document.querySelectorAll('button[data-z]').forEach(b=>b.addEventListener('click',()=>{st.zoom=Math.max(0.6,Math.min(5,st.zoom*+b.dataset.z));req(1);}));
+document.querySelectorAll('button[data-l]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('button[data-l]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+  build(b.dataset.l); req(1);}));
+build('mid'); render(1);
+})();
+</script>

@@ -1,0 +1,349 @@
+"""Generates block/item models, blockstates, loot tables, recipes and textures for the Mancala mod.
+
+Run from the project root:  python tools/gen_assets.py
+Board geometry is laid out on a 1/8-pixel grid for a board facing NORTH:
+local +x = the board's right (east), local +z = player 1's side (south).
+The board spans two blocks: "main" covers x 0..16 px, "side" covers x 16..32 px.
+"""
+import json, os, math
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources")
+A = os.path.join(ROOT, "assets", "mancala")
+D = os.path.join(ROOT, "data", "mancala")
+E = 8  # grid cells per pixel
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2)
+
+
+# ---------------------------------------------------------------- geometry
+BX0, BX1, BZ0, BZ1 = 8, 248, 22, 106          # board footprint (eighths)
+PITS = []
+for k in range(6):
+    PITS.append((47 + 28 * k, 28, 22, 32, 6))   # row A (player 2, far)
+    PITS.append((47 + 28 * k, 68, 22, 32, 6))   # row B (player 1, near)
+PITS.append((16, 28, 26, 72, 8))                # left store (player 2)
+PITS.append((214, 28, 26, 72, 8))               # right store (player 1)
+
+
+def in_pit(p, x, z):
+    px, pz, w, d, r = p
+    dx, dz = x - px, z - pz
+    if dx < 0 or dz < 0 or dx >= w or dz >= d:
+        return False
+    ex, ez = min(dx, w - 1 - dx), min(dz, d - 1 - dz)
+    cx, cz = max(0, r - ex - 0.5), max(0, r - ez - 0.5)
+    return cx * cx + cz * cz <= r * r
+
+
+def solid_top(x, z):
+    if not (BX0 <= x < BX1 and BZ0 <= z < BZ1):
+        return False
+    return not any(in_pit(p, x, z) for p in PITS)
+
+
+def greedy(mask_fn, x0, x1, z0, z1):
+    used = set()
+    rects = []
+    for z in range(z0, z1):
+        x = x0
+        while x < x1:
+            if mask_fn(x, z) and (x, z) not in used:
+                w = 0
+                while x + w < x1 and mask_fn(x + w, z) and (x + w, z) not in used:
+                    w += 1
+                h = 1
+                while z + h < z1 and all(mask_fn(x + i, z + h) and (x + i, z + h) not in used for i in range(w)):
+                    h += 1
+                for j in range(h):
+                    for i in range(w):
+                        used.add((x + i, z + j))
+                rects.append((x, z, x + w, z + h))
+                x += w
+            else:
+                x += 1
+    return rects
+
+
+def uv(face, x1, y1, z1, x2, y2, z2):
+    if face == "up":
+        return [x1, z1, x2, z2]
+    if face == "down":
+        return [x1, 16 - z2, x2, 16 - z1]
+    if face == "north":
+        return [16 - x2, 16 - y2, 16 - x1, 16 - y1]
+    if face == "south":
+        return [x1, 16 - y2, x2, 16 - y1]
+    if face == "west":
+        return [z1, 16 - y2, z2, 16 - y1]
+    return [16 - z2, 16 - y2, 16 - z1, 16 - y1]
+
+
+def r4(v):
+    return round(v, 4)
+
+
+class Box:
+    def __init__(self, x1, y1, z1, x2, y2, z2, faces):
+        self.c = (x1, y1, z1, x2, y2, z2)
+        self.faces = faces  # face -> (texture, rotation)
+
+
+def board_boxes():
+    """All board boxes in px, x 0..32."""
+    boxes = []
+    # cloth (one per half so each half gets its own texture slice)
+    for half, tex in ((0, "#cloth_l"), (16, "#cloth_r")):
+        f = {k: (tex, 0) for k in ("up", "north", "south", "west", "east", "down")}
+        boxes.append(Box(half, 0, 0, half + 16, 0.5, 16, f))
+    bark = ("#bark", 90)
+    # bevelled lower layers
+    for (y1, y2, ix, iz) in ((0.5, 0.75, 2, 4), (0.75, 1.0, 0, 2)):
+        x1, x2, z1, z2 = (BX0 + ix) / E, (BX1 - ix) / E, (BZ0 + iz) / E, (BZ1 - iz) / E
+        boxes.append(Box(x1, y1, z1, x2, y2, z2, {
+            "up": ("#floor", 0), "down": bark, "north": bark, "south": bark,
+            "west": ("#end", 0), "east": ("#end", 0)}))
+    # top layer with pits carved out
+    for (x1, z1, x2, z2) in greedy(solid_top, BX0, BX1, BZ0, BZ1):
+        f = {"up": ("#top", 90), "down": bark}
+        f["north"] = bark if z1 == BZ0 else ("#wall", 90)
+        f["south"] = bark if z2 == BZ1 else ("#wall", 90)
+        f["west"] = ("#end", 0) if x1 == BX0 else ("#wall", 90)
+        f["east"] = ("#end", 0) if x2 == BX1 else ("#wall", 90)
+        boxes.append(Box(x1 / E, 1.0, z1 / E, x2 / E, 1.75, z2 / E, f))
+    # painted store bands on the long sides
+    for (bx1, bx2, tex) in ((10, 14, "#paint_red"), (242, 246, "#paint_blue")):
+        for (y1, y2, iz) in ((0.5, 0.75, 4), (0.75, 1.0, 2), (1.0, 1.5, 0)):
+            z1, z2 = (BZ0 + iz) / E - 0.02, (BZ1 - iz) / E + 0.02
+            f = {"north": (tex, 0), "south": (tex, 0)}
+            if y1 == 0.5:
+                f["down"] = (tex, 0)
+            boxes.append(Box(bx1 / E, y1 - (0.02 if y1 == 0.5 else 0), z1, bx2 / E, y2, z2, f))
+    # centre hinge: a thin dark line across the top and two small knuckles on the long sides
+    h = {k: ("#hinge", 0) for k in ("up", "north", "south", "west", "east")}
+    boxes.append(Box(127 / E, 1.0, BZ0 / E - 0.01, 129 / E, 1.76, BZ1 / E + 0.01, dict(h)))
+    for (z1, z2) in ((BZ0 / E - 0.4, BZ0 / E), (BZ1 / E, BZ1 / E + 0.4)):
+        boxes.append(Box(126 / E, 0.9, z1, 130 / E, 1.55, z2, dict(h, down=("#hinge", 0))))
+    return boxes
+
+
+def split(boxes, at):
+    out_l, out_r = [], []
+    for b in boxes:
+        x1, y1, z1, x2, y2, z2 = b.c
+        if x2 <= at:
+            out_l.append(b)
+        elif x1 >= at:
+            out_r.append(b)
+        else:
+            fl = {k: v for k, v in b.faces.items() if k != "east"}
+            fr = {k: v for k, v in b.faces.items() if k != "west"}
+            out_l.append(Box(x1, y1, z1, at, y2, z2, fl))
+            out_r.append(Box(at, y1, z1, x2, y2, z2, fr))
+    return out_l, out_r
+
+
+def elements(boxes, dx=0.0, dy=0.0, uv_off=0.0):
+    els = []
+    for b in boxes:
+        x1, y1, z1, x2, y2, z2 = b.c
+        faces = {}
+        for face, (tex, rot) in b.faces.items():
+            u = uv(face, x1 - uv_off, y1, z1, x2 - uv_off, y2, z2)
+            u = [r4(min(16, max(0, v))) for v in u]
+            fo = {"texture": tex, "uv": u}
+            if rot:
+                fo["rotation"] = rot
+            if face == "down" and y1 == 0:
+                fo["cullface"] = "down"
+            faces[face] = fo
+        els.append({"from": [r4(x1 + dx), r4(y1 + dy), r4(z1)], "to": [r4(x2 + dx), r4(y2 + dy), r4(z2)], "faces": faces})
+    return els
+
+
+BOARD_TEX = {
+    "particle": "minecraft:block/spruce_log",
+    "cloth_l": "mancala:block/cloth_left", "cloth_r": "mancala:block/cloth_right",
+    "bark": "minecraft:block/spruce_log", "end": "minecraft:block/spruce_log_top",
+    "top": "minecraft:block/stripped_spruce_log", "wall": "minecraft:block/stripped_spruce_log",
+    "floor": "minecraft:block/dark_oak_planks", "hinge": "mancala:block/hinge",
+    "paint_red": "minecraft:block/red_concrete", "paint_blue": "minecraft:block/blue_concrete",
+}
+
+
+def gen_board():
+    boxes = board_boxes()
+    left, right = split(boxes, 16)
+    write(os.path.join(A, "models/block/mancala_board_main.json"),
+          {"ambientocclusion": False, "textures": BOARD_TEX, "elements": elements(left)})
+    write(os.path.join(A, "models/block/mancala_board_side.json"),
+          {"ambientocclusion": False, "textures": BOARD_TEX, "elements": elements(right, dx=-16, uv_off=16)})
+    # item model: both halves, shifted so the board is centred in the item frame
+    item_els = elements(left, dx=-8, dy=7) + elements(right, dx=-8, dy=7, uv_off=16)
+    write(os.path.join(A, "models/item/mancala_board.json"), {
+        "textures": BOARD_TEX, "elements": item_els,
+        "display": {
+            "gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
+            "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
+            "fixed": {"rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
+            "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
+        }})
+    variants = {}
+    for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+        for part in ("main", "side"):
+            v = {"model": f"mancala:block/mancala_board_{part}"}
+            if rot:
+                v["y"] = rot
+            variants[f"facing={facing},part={part}"] = v
+    write(os.path.join(A, "blockstates/mancala_board.json"), {"variants": variants})
+    print("board elements:", len(left), "+", len(right))
+
+
+# ---------------------------------------------------------------- chair
+def chair_boxes(cushion):
+    P = "#planks"
+    allp = lambda: {k: (P, 0) for k in ("up", "down", "north", "south", "west", "east")}
+    b = []
+    for (x, z) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        b.append(Box(x, 0, z, x + 2, 7, z + 2, allp()))                 # legs
+    b.append(Box(2, 7, 2, 14, 9, 14, allp()))                             # seat
+    for x in (2, 12):
+        b.append(Box(x, 9, 12, x + 2, 20, 14, allp()))                   # back posts
+    b.append(Box(4, 12, 12.5, 12, 13, 13.5, allp()))                      # middle rail
+    b.append(Box(2, 17, 12, 14, 20, 14, allp()))                          # top rail
+    b.append(Box(4, 3, 2.5, 12, 4, 3.5, allp()))                          # front stretcher
+    b.append(Box(4, 3, 12.5, 12, 4, 13.5, allp()))                        # back stretcher
+    if cushion:
+        b.append(Box(3, 9, 2.5, 13, 10, 12, {k: ("#cushion", 0) for k in ("up", "north", "south", "west", "east")}))
+    return b
+
+
+def chair_elements(boxes, dx):
+    els = []
+    for bx in boxes:
+        x1, y1, z1, x2, y2, z2 = bx.c
+        faces = {}
+        for face, (tex, rot) in bx.faces.items():
+            faces[face] = {"texture": tex, "uv": [r4(v) for v in uv(face, x1, y1, z1, x2, y2, z2)]}
+        els.append({"from": [r4(x1 + dx), y1, z1], "to": [r4(x2 + dx), y2, z2], "faces": faces})
+    return els
+
+
+def chair_uv_fix(els):
+    # keep UVs inside 0..16 for parts taller than a block (the back reaches 20 px)
+    for e in els:
+        for f in e["faces"].values():
+            f["uv"] = [max(0, min(16, v)) for v in f["uv"]]
+    return els
+
+
+def gen_chair():
+    variants = {}
+    for cushion in ("none", "red", "blue"):
+        for shift, dx in (("none", 0), ("left", -8), ("right", 8)):
+            name = f"spruce_chair_{shift}_{cushion}"
+            tex = {"particle": "minecraft:block/spruce_planks", "planks": "minecraft:block/spruce_planks"}
+            if cushion != "none":
+                tex["cushion"] = f"minecraft:block/{cushion}_wool"
+            write(os.path.join(A, f"models/block/{name}.json"),
+                  {"parent": "minecraft:block/block", "textures": tex,
+                   "elements": chair_uv_fix(chair_elements(chair_boxes(cushion != "none"), dx))})
+            for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                v = {"model": f"mancala:block/{name}"}
+                if rot:
+                    v["y"] = rot
+                variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
+    write(os.path.join(A, "blockstates/spruce_chair.json"), {"variants": variants})
+    write(os.path.join(A, "models/item/spruce_chair.json"), {"parent": "mancala:block/spruce_chair_none_none"})
+
+
+# ---------------------------------------------------------------- data
+def gen_data():
+    write(os.path.join(D, "loot_table/blocks/mancala_board.json"), {
+        "type": "minecraft:block",
+        "pools": [{"rolls": 1, "bonus_rolls": 0,
+                   "entries": [{"type": "minecraft:item", "name": "mancala:mancala_board",
+                                "conditions": [{"condition": "minecraft:block_state_property", "block": "mancala:mancala_board",
+                                                "properties": {"part": "main"}}]}],
+                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    write(os.path.join(D, "loot_table/blocks/spruce_chair.json"), {
+        "type": "minecraft:block",
+        "pools": [{"rolls": 1, "bonus_rolls": 0,
+                   "entries": [{"type": "minecraft:item", "name": "mancala:spruce_chair",
+                                "conditions": [{"condition": "minecraft:block_state_property", "block": "mancala:spruce_chair",
+                                                "properties": {"linked": "false"}}]}],
+                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    write(os.path.join(D, "recipe/mancala_board.json"), {
+        "type": "minecraft:crafting_shaped", "category": "misc",
+        "pattern": ["RWR", "SLS"],
+        "key": {"R": {"item": "minecraft:red_carpet"}, "W": {"item": "minecraft:white_carpet"},
+                "S": {"item": "minecraft:spruce_slab"}, "L": {"item": "minecraft:spruce_log"}},
+        "result": {"id": "mancala:mancala_board", "count": 1}})
+    write(os.path.join(D, "recipe/spruce_chair.json"), {
+        "type": "minecraft:crafting_shaped", "category": "misc",
+        "pattern": ["S  ", "SSS", "T T"],
+        "key": {"S": {"item": "minecraft:spruce_planks"}, "T": {"item": "minecraft:stick"}},
+        "result": {"id": "mancala:spruce_chair", "count": 2}})
+    # board is broken by hand only (no tool speeds it up); chairs like any wooden block
+    write(os.path.join(ROOT, "data/minecraft/tags/block/mineable/axe.json"), {"replace": False, "values": ["mancala:spruce_chair"]})
+
+
+# ---------------------------------------------------------------- textures
+def hexc(s):
+    return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def cloth_color(px, pz):
+    md = lambda a, n: a % n
+    if px in (0, 31):
+        return "#ece3d6" if pz % 2 else "#b02a2a"
+    if pz in (0, 15) or px in (1, 30):
+        return "#6a1616"
+    zz = md(pz + abs(md(px, 4) - 2), 5)
+    return "#ece3d6" if zz == 0 else ("#8e1f1f" if zz == 3 else "#b02a2a")
+
+
+def gen_textures():
+    tdir = os.path.join(A, "textures/block")
+    os.makedirs(tdir, exist_ok=True)
+    for name, off in (("cloth_left", 0), ("cloth_right", 16)):
+        im = Image.new("RGBA", (16, 16))
+        for x in range(16):
+            for z in range(16):
+                im.putpixel((x, z), hexc(cloth_color(x + off, z)))
+        im.save(os.path.join(tdir, name + ".png"))
+    im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            c = "#2b2b2f" if (x + y) % 5 else "#45454b"
+            if y % 4 == 0:
+                c = "#55555c"
+            im.putpixel((x, y), hexc(c))
+    im.save(os.path.join(tdir, "hinge.png"))
+    # marble: white glass bead with a highlight; tinted per marble in the renderer
+    edir = os.path.join(A, "textures/entity")
+    os.makedirs(edir, exist_ok=True)
+    im = Image.new("RGBA", (4, 4))
+    shade = [[255, 235, 220, 200], [235, 220, 205, 190], [220, 205, 190, 175], [200, 190, 175, 165]]
+    for x in range(4):
+        for y in range(4):
+            v = shade[y][x]
+            im.putpixel((x, y), (v, v, v, 255))
+    im.putpixel((0, 0), (255, 255, 255, 255))
+    im.save(os.path.join(edir, "marble.png"))
+    # white texture for highlight quads
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(edir, "white.png"))
+
+
+if __name__ == "__main__":
+    gen_board()
+    gen_chair()
+    gen_data()
+    gen_textures()
+    print("done")

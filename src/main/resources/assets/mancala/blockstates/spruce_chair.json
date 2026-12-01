@@ -1,0 +1,139 @@
+{
+  "variants": {
+    "cushion=none,facing=north,shift=none": {
+      "model": "mancala:block/spruce_chair_none_none"
+    },
+    "cushion=none,facing=east,shift=none": {
+      "model": "mancala:block/spruce_chair_none_none",
+      "y": 90
+    },
+    "cushion=none,facing=south,shift=none": {
+      "model": "mancala:block/spruce_chair_none_none",
+      "y": 180
+    },
+    "cushion=none,facing=west,shift=none": {
+      "model": "mancala:block/spruce_chair_none_none",
+      "y": 270
+    },
+    "cushion=none,facing=north,shift=left": {
+      "model": "mancala:block/spruce_chair_left_none"
+    },
+    "cushion=none,facing=east,shift=left": {
+      "model": "mancala:block/spruce_chair_left_none",
+      "y": 90
+    },
+    "cushion=none,facing=south,shift=left": {
+      "model": "mancala:block/spruce_chair_left_none",
+      "y": 180
+    },
+    "cushion=none,facing=west,shift=left": {
+      "model": "mancala:block/spruce_chair_left_none",
+      "y": 270
+    },
+    "cushion=none,facing=north,shift=right": {
+      "model": "mancala:block/spruce_chair_right_none"
+    },
+    "cushion=none,facing=east,shift=right": {
+      "model": "mancala:block/spruce_chair_right_none",
+      "y": 90
+    },
+    "cushion=none,facing=south,shift=right": {
+      "model": "mancala:block/spruce_chair_right_none",
+      "y": 180
+    },
+    "cushion=none,facing=west,shift=right": {
+      "model": "mancala:block/spruce_chair_right_none",
+      "y": 270
+    },
+    "cushion=red,facing=north,shift=none": {
+      "model": "mancala:block/spruce_chair_none_red"
+    },
+    "cushion=red,facing=east,shift=none": {
+      "model": "mancala:block/spruce_chair_none_red",
+      "y": 90
+    },
+    "cushion=red,facing=south,shift=none": {
+      "model": "mancala:block/spruce_chair_none_red",
+      "y": 180
+    },
+    "cushion=red,facing=west,shift=none": {
+      "model": "mancala:block/spruce_chair_none_red",
+      "y": 270
+    },
+    "cushion=red,facing=north,shift=left": {
+      "model": "mancala:block/spruce_chair_left_red"
+    },
+    "cushion=red,facing=east,shift=left": {
+      "model": "mancala:block/spruce_chair_left_red",
+      "y": 90
+    },
+    "cushion=red,facing=south,shift=left": {
+      "model": "mancala:block/spruce_chair_left_red",
+      "y": 180
+    },
+    "cushion=red,facing=west,shift=left": {
+      "model": "mancala:block/spruce_chair_left_red",
+      "y": 270
+    },
+    "cushion=red,facing=north,shift=right": {
+      "model": "mancala:block/spruce_chair_right_red"
+    },
+    "cushion=red,facing=east,shift=right": {
+      "model": "mancala:block/spruce_chair_right_red",
+      "y": 90
+    },
+    "cushion=red,facing=south,shift=right": {
+      "model": "mancala:block/spruce_chair_right_red",
+      "y": 180
+    },
+    "cushion=red,facing=west,shift=right": {
+      "model": "mancala:block/spruce_chair_right_red",
+      "y": 270
+    },
+    "cushion=blue,facing=north,shift=none": {
+      "model": "mancala:block/spruce_chair_none_blue"
+    },
+    "cushion=blue,facing=east,shift=none": {
+      "model": "mancala:block/spruce_chair_none_blue",
+      "y": 90
+    },
+    "cushion=blue,facing=south,shift=none": {
+      "model": "mancala:block/spruce_chair_none_blue",
+      "y": 180
+    },
+    "cushion=blue,facing=west,shift=none": {
+      "model": "mancala:block/spruce_chair_none_blue",
+      "y": 270
+    },
+    "cushion=blue,facing=north,shift=left": {
+      "model": "mancala:block/spruce_chair_left_blue"
+    },
+    "cushion=blue,facing=east,shift=left": {
+      "model": "mancala:block/spruce_chair_left_blue",
+      "y": 90
+    },
+    "cushion=blue,facing=south,shift=left": {
+      "model": "mancala:block/spruce_chair_left_blue",
+      "y": 180
+    },
+    "cushion=blue,facing=west,shift=left": {
+      "model": "mancala:block/spruce_chair_left_blue",
+      "y": 270
+    },
+    "cushion=blue,facing=north,shift=right": {
+      "model": "mancala:block/spruce_chair_right_blue"
+    },
+    "cushion=blue,facing=east,shift=right": {
+      "model": "mancala:block/spruce_chair_right_blue",
+      "y": 90
+    },
+    "cushion=blue,facing=south,shift=right": {
+      "model": "mancala:block/spruce_chair_right_blue",
+      "y": 180
+    },
+    "cushion=blue,facing=west,shift=right": {
+      "model": "mancala:block/spruce_chair_right_blue",
+      "y": 270
+    }
+  }
+}
