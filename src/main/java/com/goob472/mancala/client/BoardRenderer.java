@@ -122,10 +122,10 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
 
         int viewSide = BoardView.viewSide(be);
         for (int slot = 0; slot < MancalaRules.SLOTS && be.phase == Phase.PLAYING; slot++) {
-            if (MancalaRules.isStore(slot)) continue;
+            if (MancalaRules.isStore(slot) || be.pits[slot] == 0) continue;   // empty pits show no number
             float[] p = BoardGeometry.labelPos(slot);
-            // a little to the right of the pit as the viewer sees it
-            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0] + (viewSide == 0 ? 0.9f : -0.9f), p[1], viewSide, light);
+            // toward the pit's right side as the viewer sees it, with a little padding before the edge
+            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0] + (viewSide == 0 ? 0.6f : -0.6f), p[1], viewSide, light);
         }
 
         if (be.phase == Phase.PLAYING && be.bet > 0) {
@@ -140,12 +140,9 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         }
 
         if (be.getBlockPos().equals(BoardView.board) && be.phase == Phase.PLAYING) {
-            // white outline on the hovered pit, and a short flash on the pit just played
-            if (BoardView.hovered >= 0) drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.hovered), 0xFFFFFF, 0.1f);
-            if (BoardView.flashSlot >= 0 && now - BoardView.flashTime < 12) {
-                drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.flashSlot), 0xFFFFFF, 0.1f);
-                drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.flashSlot), 0xFFFFFF, 0.25f);
-            }
+            // One white outline, traced around the pit's rounded rim: the pit just played (briefly), else the hovered pit.
+            int slot = BoardView.flashSlot >= 0 && now - BoardView.flashTime < 12 ? BoardView.flashSlot : BoardView.hovered;
+            if (slot >= 0) drawOutline(pose, buffers, slot, 0xFFFFFF);
         }
         pose.popPose();
     }
@@ -239,14 +236,27 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.popPose();
     }
 
-    private static void drawOutline(PoseStack pose, MultiBufferSource buffers, float[] r, int rgb, float m) {
+    /** Outline that follows the pit's rounded-rectangle rim (corner radius from the model: 0.75 px pits, 1 px stores). */
+    private static void drawOutline(PoseStack pose, MultiBufferSource buffers, int slot, int rgb) {
         VertexConsumer vc = buffers.getBuffer(RenderType.lines());
         PoseStack.Pose p = pose.last();
-        float y = BoardGeometry.TOP_Y + 0.05f, x1 = r[0] - m, z1 = r[1] - m, x2 = r[0] + r[2] + m, z2 = r[1] + r[3] + m;
-        line(p, vc, x1, y, z1, x2, y, z1, rgb);
-        line(p, vc, x2, y, z1, x2, y, z2, rgb);
-        line(p, vc, x2, y, z2, x1, y, z2, rgb);
-        line(p, vc, x1, y, z2, x1, y, z1, rgb);
+        float[] r = BoardGeometry.slotRect(slot);
+        float m = 0.05f, rad = (MancalaRules.isStore(slot) ? 1.0f : 0.75f) + m;
+        float x1 = r[0] - m, z1 = r[1] - m, x2 = r[0] + r[2] + m, z2 = r[1] + r[3] + m, y = BoardGeometry.TOP_Y + 0.05f;
+        // corner centres, walked clockwise starting at the top-left corner
+        float[][] c = {{x1 + rad, z1 + rad, 180}, {x2 - rad, z1 + rad, 270}, {x2 - rad, z2 - rad, 0}, {x1 + rad, z2 - rad, 90}};
+        int seg = 6;
+        float px = Float.NaN, pz = 0, fx = 0, fz = 0;
+        for (float[] k : c) {
+            for (int i = 0; i <= seg; i++) {
+                double ang = Math.toRadians(k[2] + 90.0 * i / seg);
+                float x = k[0] + (float) Math.cos(ang) * rad, z = k[1] + (float) Math.sin(ang) * rad;
+                if (Float.isNaN(px)) { fx = x; fz = z; } else line(p, vc, px, y, pz, x, y, z, rgb);
+                px = x;
+                pz = z;
+            }
+        }
+        line(p, vc, px, y, pz, fx, y, fz, rgb);
     }
 
     private static void line(PoseStack.Pose p, VertexConsumer vc, float x1, float y1, float z1, float x2, float y2, float z2, int rgb) {
