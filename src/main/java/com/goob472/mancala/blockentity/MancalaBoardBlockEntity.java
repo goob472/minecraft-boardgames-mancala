@@ -220,7 +220,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             refund();
         }
         players[side] = null;
-        names[side] = "";
+        if (phase != Phase.FINISHED) names[side] = ""; // keep the name on the result screen after a forfeit
         if (isCpu()) removeCpu();
         if (phase != Phase.FINISHED) {
             phase = Phase.WAITING;
@@ -280,24 +280,26 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     private void sowOne() {
-        cursor = MancalaRules.next(cursor, turn);
-        pits[cursor]++;
-        hand--;
-        sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 1.3f + level.random.nextFloat() * 0.4f);
         if (hand > 0) {
+            cursor = MancalaRules.next(cursor, turn);
+            pits[cursor]++;
+            hand--;
+            sound(SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 1.3f + level.random.nextFloat() * 0.4f);
+            // Even after the last marble, keep the cursor one more step so clients can animate its drop.
             animTimer = SOW_TICKS;
             sync();
             return;
         }
         int last = cursor;
         cursor = -1;
-        MancalaRules.Result r = MancalaRules.resolveLast(pits, turn, last);
         int storeBefore = pits[MancalaRules.storeOf(turn)];
+        MancalaRules.Result r = MancalaRules.resolveLast(pits, turn, last);
         if (r == MancalaRules.Result.EXTRA_TURN) {
             setEvent("event.mancala.extra_turn", turn);
             sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.5f);
         } else if (r == MancalaRules.Result.CAPTURE) {
-            setEvent("event.mancala.capture", turn);
+            // arg packs the side (bit 0) and how many marbles went to the store
+            setEvent("event.mancala.capture", turn | ((pits[MancalaRules.storeOf(turn)] - storeBefore) << 1));
             sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 1.2f);
         }
         if (MancalaRules.isOver(pits)) {

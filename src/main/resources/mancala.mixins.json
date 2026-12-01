@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.goob472.mancala.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin"],
+  "client": ["CameraMixin", "ItemInHandLayerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

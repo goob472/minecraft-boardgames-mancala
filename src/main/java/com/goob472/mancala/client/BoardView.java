@@ -20,6 +20,16 @@ public final class BoardView {
     public static Mode mode = Mode.NONE;
     public static BlockPos board;
     public static int hovered = -1;
+    /** Pit the local player just played (click, number key or use key) and when, for the outline flash. */
+    public static int flashSlot = -1;
+    public static long flashTime;
+    private static boolean useWasDown;
+
+    public static void flash(int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        flashSlot = slot;
+        flashTime = mc.level == null ? 0 : mc.level.getGameTime();
+    }
 
     private static final Matrix4f proj = new Matrix4f(), view = new Matrix4f();
     private static Vec3 camPos = Vec3.ZERO;
@@ -86,7 +96,7 @@ public final class BoardView {
         Minecraft mc = Minecraft.getInstance();
         double half = Math.toRadians(mc.options.fov().get()) / 2.0;
         double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-        double h = Math.max(1.3 / (aspect * Math.tan(half)), 0.95 / Math.tan(half));
+        double h = Math.max(1.15 / (aspect * Math.tan(half)), 0.8 / Math.tan(half));
         Vec3 c = BoardGeometry.toWorld(be.getBlockPos(), be.facing(), 16, BoardGeometry.TOP_Y, 8);
         return c.add(0, h, 0);
     }
@@ -147,6 +157,9 @@ public final class BoardView {
                     hovered = BoardGeometry.slotAt(l[0], l[1], 0.3);
                 }
             }
+            boolean useDown = mc.options.keyUse.isDown();
+            if (useDown && !useWasDown && hovered >= 0) flash(hovered);
+            useWasDown = useDown;
         }
     }
 }

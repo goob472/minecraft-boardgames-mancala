@@ -123,11 +123,8 @@ def board_boxes():
             if y1 == 0.5:
                 f["down"] = (tex, 0)
             boxes.append(Box(bx1 / E, y1 - (0.02 if y1 == 0.5 else 0), z1, bx2 / E, y2, z2, f))
-    # centre hinge: a thin dark line across the top and two small knuckles on the long sides
-    h = {k: ("#hinge", 0) for k in ("up", "north", "south", "west", "east")}
-    boxes.append(Box(127 / E, 1.0, BZ0 / E - 0.01, 129 / E, 1.76, BZ1 / E + 0.01, dict(h)))
-    for (z1, z2) in ((BZ0 / E - 0.4, BZ0 / E), (BZ1 / E, BZ1 / E + 0.4)):
-        boxes.append(Box(126 / E, 0.9, z1, 130 / E, 1.55, z2, dict(h, down=("#hinge", 0))))
+    # centre hinge: a thin dark line inlaid in the top surface, inside the board's outline
+    boxes.append(Box(127 / E, 1.74, BZ0 / E + 0.05, 129 / E, 1.755, BZ1 / E - 0.05, {"up": ("#hinge", 0)}))
     return boxes
 
 
@@ -299,14 +296,19 @@ def hexc(s):
     return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
 
 
+MAROON = "#4e0b12"
+
+
 def cloth_color(px, pz):
-    md = lambda a, n: a % n
-    if px in (0, 31):
-        return "#ece3d6" if pz % 2 else "#b02a2a"
-    if pz in (0, 15) or px in (1, 30):
+    """32 x 16 cloth, mirror-symmetric both ways so each player sees the same pattern from their seat."""
+    px = min(px, 31 - px)          # 0..15, mirrored at the board's centre line
+    pz = min(pz, 15 - pz)          # 0..7, mirrored between the two players' sides
+    if px == 0:
+        return MAROON if pz % 2 else "#b02a2a"   # woven fringe on the short ends
+    if pz == 0 or px == 1:
         return "#6a1616"
-    zz = md(pz + abs(md(px, 4) - 2), 5)
-    return "#ece3d6" if zz == 0 else ("#8e1f1f" if zz == 3 else "#b02a2a")
+    zz = (pz + abs(px % 4 - 2)) % 5
+    return MAROON if zz == 0 else ("#8e1f1f" if zz == 3 else "#b02a2a")
 
 
 def gen_textures():

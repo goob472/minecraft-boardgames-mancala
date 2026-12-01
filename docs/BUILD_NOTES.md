@@ -1,4 +1,4 @@
-# Mancala mod: build notes
+﻿# Mancala mod: build notes
 
 NeoForge 1.21.1 (works on 21.1.x), Java 21, mod id `mancala`, package `com.goob472.mancala`.
 Build: `gradlew build` -> `build/libs/mancala-1.0.0.jar`. Assets come from `tools/gen_assets.py`.
@@ -18,5 +18,6 @@ Build: `gradlew build` -> `build/libs/mancala-1.0.0.jar`. Assets come from `tool
 - CPU villager sits in the red chair and plays; sowing, extra turns, live counts, hover highlight.
 - From the Chair button and V key switch views; counts only show during a game.
 
-## Not yet tested in game
-- Two-player betting (needs two clients), bet icons on the cloth, payouts.
+## Two-player test harness (tools/mp)
+- setup.ps1 builds a server world and starts a local server; client.sh starts Alice/Bob clients; rcon.py sends server commands; play.ps1 plays a full game through both clients.
+- Verified: bet cap, emerald and diamond bets, decline, accept, escrow, payout to winner, forfeit payout.

@@ -72,12 +72,35 @@ public final class BoardStatus {
         return Component.empty().append(name(be, 0)).append(" " + be.pits[MancalaRules.STORE_0] + "  -  " + be.pits[MancalaRules.STORE_1] + " ").append(name(be, 1));
     }
 
+    /** Big top-centre popup for captures and extra turns; fades out after two seconds. */
+    public static void drawPopup(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font font, MancalaBoardBlockEntity be, int width, int y) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long age = mc.level.getGameTime() - be.eventTime;
+        if (age < 0 || age > 45) return;
+        int side = be.eventArg & 1, amount = be.eventArg >> 1;
+        Component text = switch (be.eventKey) {
+            case "event.mancala.extra_turn" -> Component.translatable("event.mancala.extra_turn", name(be, side));
+            case "event.mancala.capture" -> Component.translatable("event.mancala.capture", name(be, side), amount);
+            default -> null;
+        };
+        if (text == null) return;
+        int alpha = age < 35 ? 255 : (int) (255 * (45 - age) / 10f);
+        if (alpha <= 8) return;
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(width / 2f, y, 0);
+        pose.scale(2f, 2f, 1f);
+        int w = font.width(text);
+        g.fill(-w / 2 - 4, -3, w / 2 + 4, 11, (alpha * 0x90 / 255) << 24);
+        g.drawString(font, text, -w / 2, 0, (alpha << 24) | 0xFFD84A, true);
+        pose.popPose();
+    }
+
     private static Component recentEvent(MancalaBoardBlockEntity be) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.getGameTime() - be.eventTime > 60) return null;
         return switch (be.eventKey) {
-            case "event.mancala.extra_turn" -> Component.translatable("event.mancala.extra_turn", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW);
-            case "event.mancala.capture" -> Component.translatable("event.mancala.capture", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW);
             case "event.mancala.first" -> be.phase == Phase.PLAYING || be.phase == Phase.BETTING
                     ? Component.translatable("event.mancala.first", name(be, be.eventArg)).withStyle(ChatFormatting.YELLOW) : null;
             case "event.mancala.forfeit" -> Component.translatable("event.mancala.forfeit", name(be, 1 - be.eventArg)).withStyle(ChatFormatting.YELLOW);

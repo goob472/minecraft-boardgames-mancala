@@ -102,7 +102,7 @@ public class MancalaScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         MancalaBoardBlockEntity be = BoardView.be();
         boolean overWidget = children().stream().anyMatch(c -> c.isMouseOver(mouseX, mouseY));
-        BoardView.hovered = overWidget ? -1 : BoardView.pick(mouseX, mouseY, width, height);
+        BoardView.hovered = overWidget || be == null || be.phase != Phase.PLAYING ? -1 : BoardView.pick(mouseX, mouseY, width, height);
         if (be != null) {
             List<Component> lines = BoardStatus.lines(be);
             int w = 0;
@@ -120,6 +120,7 @@ public class MancalaScreen extends Screen {
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
+        if (be != null) BoardStatus.drawPopup(g, font, be, width, 8 + 12 * 4 + 6);
         g.drawCenteredString(font, Component.translatable("ui.mancala.top_hint"), width / 2, height - 40, 0xA0A0A0);
         if (be != null && BoardView.hovered >= 0) {
             int s = BoardView.hovered;
@@ -136,6 +137,7 @@ public class MancalaScreen extends Screen {
         MancalaBoardBlockEntity be = BoardView.be();
         if (be != null && button == 0 && BoardView.hovered >= 0 && be.phase == Phase.PLAYING) {
             ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_MOVE, BoardView.hovered);
+            BoardView.flash(BoardView.hovered);
             return true;
         }
         return false;
@@ -145,6 +147,16 @@ public class MancalaScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (MancalaClient.TOGGLE_VIEW.matches(keyCode, scanCode)) {
             onClose();
+            return true;
+        }
+        // Keys 1-6 play your pits from left to right as you see them.
+        MancalaBoardBlockEntity be = BoardView.be();
+        int me = BoardView.mySide(be);
+        if (be != null && me >= 0 && be.phase == Phase.PLAYING && keyCode >= 49 && keyCode <= 54) {
+            int n = keyCode - 49;
+            int slot = me == 0 ? n : 7 + n;
+            ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_MOVE, slot);
+            BoardView.flash(slot);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

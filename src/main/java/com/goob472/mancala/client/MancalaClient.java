@@ -70,10 +70,23 @@ public class MancalaClient {
     }
 
     private static void onRenderHand(RenderHandEvent e) {
-        if (BoardView.mode == BoardView.Mode.TOP) e.setCanceled(true);
+        // No first-person hand or held item while seated at a board, in either view.
+        Minecraft mc = Minecraft.getInstance();
+        if (BoardView.mode != BoardView.Mode.NONE || (mc.player != null && mc.player.getVehicle() instanceof com.goob472.mancala.entity.SeatEntity)) {
+            e.setCanceled(true);
+        }
     }
 
+    /** HUD parts hidden while seated at (or viewing) a board: the hotbar and everything around it. */
+    private static final java.util.Set<ResourceLocation> HIDDEN_AT_BOARD = java.util.Set.of(
+            VanillaGuiLayers.HOTBAR, VanillaGuiLayers.SELECTED_ITEM_NAME, VanillaGuiLayers.PLAYER_HEALTH,
+            VanillaGuiLayers.ARMOR_LEVEL, VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL,
+            VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.JUMP_METER, VanillaGuiLayers.EXPERIENCE_BAR,
+            VanillaGuiLayers.EXPERIENCE_LEVEL);
+
     private static void onRenderLayer(RenderGuiLayerEvent.Pre e) {
+        if (BoardView.mode == BoardView.Mode.NONE) return;
+        if (HIDDEN_AT_BOARD.contains(e.getName())) e.setCanceled(true);
         if (BoardView.mode == BoardView.Mode.TOP && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) e.setCanceled(true);
     }
 
@@ -93,5 +106,6 @@ public class MancalaClient {
             int s = BoardView.hovered;
             g.drawCenteredString(mc.font, Component.translatable("ui.mancala.pit_tip", be.pits[s]), w / 2, g.guiHeight() / 2 + 10, 0xFFFFFF);
         }
+        BoardStatus.drawPopup(g, mc.font, be, w, top + lines.size() * 12 + 18);
     }
 }

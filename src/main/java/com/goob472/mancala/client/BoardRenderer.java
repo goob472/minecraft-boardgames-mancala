@@ -73,19 +73,59 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
 
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(MARBLE_TEX));
-        for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
-            drawPile(pose, vc, slot, be.pits[slot], BoardGeometry.FLOOR_Y, light, slot * 31);
+        float now = be.getLevel().getGameTime() + partialTick;
+        Anim a = anims.computeIfAbsent(be.getBlockPos(), k -> new Anim());
+        if (be.cursor != a.cursor) {
+            a.prev = a.cursor;
+            a.cursor = be.cursor;
+            a.start = now;
         }
-        if (be.cursor >= 0 && be.hand > 0) {
-            float bob = (float) Math.sin((Minecraft.getInstance().level.getGameTime() + partialTick) * 0.3) * 0.15f;
-            drawPile(pose, vc, be.cursor, be.hand, BoardGeometry.TOP_Y + 1.2f + bob, light, 977);
+        float t = Math.min(1f, Math.max(0f, (now - a.start) / STEP_TICKS));
+        boolean sowing = be.cursor >= 0;
+        boolean stepping = sowing && a.prev >= 0;   // a marble was just dropped into be.cursor
+        boolean dropping = stepping && t >= 0.5f;
+
+        for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
+            int shown = be.pits[slot];
+            if (stepping && slot == be.cursor) shown--;   // the newest marble is still in the air
+            drawPile(pose, vc, slot, shown, BoardGeometry.FLOOR_Y, light, slot * 31);
+        }
+        if (sowing) {
+            float[] to = center(be.cursor);
+            if (!stepping) {
+                // picking the marbles up: the handful rises out of the pit
+                float y = BoardGeometry.FLOOR_Y + (HAND_Y - BoardGeometry.FLOOR_Y) * ease(t);
+                drawHand(pose, vc, to[0], y, to[1], be.hand, light);
+            } else if (!dropping) {
+                // carrying the handful (including the marble about to drop) along an arc to the next slot
+                float u = ease(t / 0.5f);
+                float[] from = center(a.prev);
+                float x = from[0] + (to[0] - from[0]) * u, z = from[1] + (to[1] - from[1]) * u;
+                float y = HAND_Y + (float) Math.sin(Math.PI * u) * 0.8f;
+                drawHand(pose, vc, x, y, z, be.hand + 1, light);
+            } else {
+                float u = (t - 0.5f) / 0.5f;
+                if (be.hand > 0) drawHand(pose, vc, to[0], HAND_Y, to[1], be.hand, light);
+                // one marble falls from the hand into its spot in the slot
+                int idx = be.pits[be.cursor] - 1;
+                List<float[]> spots = MancalaRules.isStore(be.cursor) ? STORE_SPOTS : PIT_SPOTS;
+                if (idx >= 0 && idx < spots.size()) {
+                    float[] r = BoardGeometry.slotRect(be.cursor), sp = spots.get(idx);
+                    float tx = r[0] + sp[0], tz = r[1] + sp[2], ty = BoardGeometry.FLOOR_Y + sp[1];
+                    float sx = to[0] - S / 2, sz = to[1] - S / 2;
+                    float fall = u * u;
+                    int color = COLORS[Math.floorMod(be.cursor * 31 * 7 + idx * 5 + (idx * idx) % 3, COLORS.length)];
+                    cube(pose, vc, sx + (tx - sx) * u, HAND_Y + (ty - HAND_Y) * fall, sz + (tz - sz) * u, S, color, light);
+                }
+            }
         }
 
         int viewSide = BoardView.viewSide(be);
         for (int slot = 0; slot < MancalaRules.SLOTS && be.phase == Phase.PLAYING; slot++) {
             if (MancalaRules.isStore(slot)) continue;
             float[] p = BoardGeometry.labelPos(slot);
-            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0], p[1], viewSide, light);
+            // a little to the right of the pit as the viewer sees it
+            drawLabel(pose, buffers, String.valueOf(be.pits[slot]), p[0] + (viewSide == 0 ? 0.9f : -0.9f), p[1], viewSide, light);
         }
 
         if (be.phase == Phase.PLAYING && be.bet > 0) {
@@ -99,12 +139,45 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
             }
         }
 
-        if (be.getBlockPos().equals(BoardView.board) && BoardView.hovered >= 0) {
-            int s = BoardView.hovered;
-            boolean legal = be.phase == Phase.PLAYING && !be.animating() && be.turn == BoardView.mySide(be) && MancalaRules.isLegal(be.pits, be.turn, s);
-            drawOutline(pose, buffers, BoardGeometry.slotRect(s), legal ? 0x55FF55 : 0xFFFFFF);
+        if (be.getBlockPos().equals(BoardView.board) && be.phase == Phase.PLAYING) {
+            // white outline on the hovered pit, and a short flash on the pit just played
+            if (BoardView.hovered >= 0) drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.hovered), 0xFFFFFF, 0.1f);
+            if (BoardView.flashSlot >= 0 && now - BoardView.flashTime < 12) {
+                drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.flashSlot), 0xFFFFFF, 0.1f);
+                drawOutline(pose, buffers, BoardGeometry.slotRect(BoardView.flashSlot), 0xFFFFFF, 0.25f);
+            }
         }
         pose.popPose();
+    }
+
+    private static final float STEP_TICKS = 6f;                       // matches the server's sowing pace
+    private static final float HAND_Y = BoardGeometry.TOP_Y + 1.0f;   // height the handful is carried at
+
+    /** Client-side memory of the last sowing step per board, used to tween between server updates. */
+    private static final class Anim {
+        int cursor = -1, prev = -1;
+        float start;
+    }
+
+    private final java.util.Map<net.minecraft.core.BlockPos, Anim> anims = new java.util.HashMap<>();
+
+    private static float ease(float x) {
+        x = Math.min(1f, Math.max(0f, x));
+        return x * x * (3 - 2 * x);
+    }
+
+    private static float[] center(int slot) {
+        float[] r = BoardGeometry.slotRect(slot);
+        return new float[]{r[0] + r[2] / 2f, r[1] + r[3] / 2f};
+    }
+
+    /** The handful of marbles being carried, packed like a pit pile around a centre point. */
+    private static void drawHand(PoseStack pose, VertexConsumer vc, float cx, float y, float cz, int count, int light) {
+        for (int i = 0; i < count && i < PIT_SPOTS.size(); i++) {
+            float[] sp = PIT_SPOTS.get(i);
+            int color = COLORS[Math.floorMod(977 * 7 + i * 5 + (i * i) % 3, COLORS.length)];
+            cube(pose, vc, cx - 1.375f + sp[0], y + sp[1], cz - 2f + sp[2], S, color, light);
+        }
     }
 
     private static void drawPile(PoseStack pose, VertexConsumer vc, int slot, int count, float baseY, int light, int seed) {
@@ -148,7 +221,7 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.translate(x, BoardGeometry.CLOTH_Y + 0.03f, z);
         if (viewSide == 1) pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.mulPose(Axis.XP.rotationDegrees(90));
-        float s = 0.25f;
+        float s = 0.19f;
         pose.scale(s, s, s);
         float w = font.width(text);
         font.drawInBatch8xOutline(Component.literal(text).getVisualOrderText(), -w / 2f, -3.5f, 0xFFFFFF, 0x2A1A10,
@@ -166,10 +239,10 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         pose.popPose();
     }
 
-    private static void drawOutline(PoseStack pose, MultiBufferSource buffers, float[] r, int rgb) {
+    private static void drawOutline(PoseStack pose, MultiBufferSource buffers, float[] r, int rgb, float m) {
         VertexConsumer vc = buffers.getBuffer(RenderType.lines());
         PoseStack.Pose p = pose.last();
-        float y = BoardGeometry.TOP_Y + 0.05f, x1 = r[0] - 0.1f, z1 = r[1] - 0.1f, x2 = r[0] + r[2] + 0.1f, z2 = r[1] + r[3] + 0.1f;
+        float y = BoardGeometry.TOP_Y + 0.05f, x1 = r[0] - m, z1 = r[1] - m, x2 = r[0] + r[2] + m, z2 = r[1] + r[3] + m;
         line(p, vc, x1, y, z1, x2, y, z1, rgb);
         line(p, vc, x2, y, z1, x2, y, z2, rgb);
         line(p, vc, x2, y, z2, x1, y, z2, rgb);
