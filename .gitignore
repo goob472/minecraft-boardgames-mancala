@@ -40,3 +40,5 @@ repo/
 !**/src/**/repo/
 
 /*.jar
+
+/curseforge/
