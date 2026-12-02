@@ -88,8 +88,21 @@ public class MancalaClient {
 
     private static void onRenderLayer(RenderGuiLayerEvent.Pre e) {
         if (BoardView.mode == BoardView.Mode.NONE) return;
-        if (HIDDEN_AT_BOARD.contains(e.getName())) e.setCanceled(true);
+        if (HIDDEN_AT_BOARD.contains(e.getName()) || isModdedStatusLayer(e.getName())) e.setCanceled(true);
         if (BoardView.mode == BoardView.Mode.TOP && e.getName().equals(VanillaGuiLayers.CROSSHAIR)) e.setCanceled(true);
+    }
+
+    /**
+     * Other mods' additions to the status bars, e.g. AppleSkin's saturation, exhaustion and restore previews
+     * (appleskin:saturation_level, exhaustion_level, hunger_restored, health_restored).
+     */
+    private static boolean isModdedStatusLayer(ResourceLocation id) {
+        String ns = id.getNamespace();
+        if (ns.equals("minecraft") || ns.equals(MancalaMod.MODID)) return false;
+        if (ns.equals("appleskin")) return true;
+        String p = id.getPath();
+        return p.contains("hotbar") || p.contains("health") || p.contains("hunger") || p.contains("food")
+                || p.contains("saturation") || p.contains("exhaustion") || p.contains("armor") || p.contains("air_level");
     }
 
     /** Anyone looking at a board from up to 6 blocks away sees who's playing, the score and whose turn it is. */

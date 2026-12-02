@@ -41,12 +41,11 @@ public class MancalaScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.stop_watching"), b -> BoardView.exit())
                     .bounds(cx - 75, bottom, 150, 20).build());
         } else {
-            addRenderableWidget(Button.builder(Component.translatable("ui.mancala.from_chair"), b -> onClose())
-                    .bounds(cx - 154, bottom, 150, 20).build());
+            // Esc (or the view key) still switches to looking around from the chair.
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.leave"), b -> {
                 ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
                 BoardView.exit();
-            }).bounds(cx + 4, bottom, 150, 20).build());
+            }).bounds(cx - 75, bottom, 150, 20).build());
         }
         if (be == null) return;
         int me = BoardView.mySide(be);

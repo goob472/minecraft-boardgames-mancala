@@ -34,7 +34,6 @@
   "ui.mancala.declined": "%s declined the bet. Game cancelled.",
   "ui.mancala.cancelled": "Game cancelled",
   "ui.mancala.new_game": "New Game",
-  "ui.mancala.from_chair": "Look Around",
   "ui.mancala.leave": "Leave Game",
   "ui.mancala.top_hint": "Click a pit on your side, or press 1-6, to play",
   "ui.mancala.chair_hint": "Press %s for the top-down view",
