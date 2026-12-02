@@ -10,7 +10,6 @@
   "message.mancala.wrong_seat": "Sit in your own chair to keep playing",
   "message.mancala.side_taken": "This side belongs to %s",
   "ui.mancala.waiting": "Waiting for Player %s to sit down...",
-  "ui.mancala.sit_to_play": "Sit in a chair to play",
   "ui.mancala.play_cpu": "Play Against CPU",
   "ui.mancala.you_first_bet": "You go first! Choose a bet, or bet 0 to just play.",
   "ui.mancala.choosing_bet": "%s goes first and is choosing a bet...",
@@ -90,5 +89,6 @@
   "ui.mancala.glance_betting": "%s and %s are agreeing on a bet",
   "ui.mancala.glance_hint": "Right-click the board to watch",
   "event.mancala.forfeit_away": "%s wins: %s was away too long",
-  "ui.mancala.wins_forfeit": "%s wins by forfeit"
+  "ui.mancala.wins_forfeit": "%s wins by forfeit",
+  "ui.mancala.watch_waiting": "%s is waiting for an opponent"
 }

@@ -62,8 +62,8 @@ public class SeatEntity extends Entity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
-        // Villagers have no sitting pose, so lower them so the robe sits on the seat.
-        return new Vec3(0, passenger instanceof AbstractVillager ? -0.5 : 0, 0);
+        // Villagers get a sitting pose from VillagerModelMixin; lower them so their hips rest on the cushion.
+        return new Vec3(0, passenger instanceof AbstractVillager ? -0.72 : 0, 0);
     }
 
     @Override
@@ -79,6 +79,21 @@ public class SeatEntity extends Entity {
             if (level().noCollision(passenger, passenger.getDimensions(passenger.getPose()).makeBoundingBox(up))) return up;
         }
         return new Vec3(chairPos.getX() + 0.5, chairPos.getY() + 1.3, chairPos.getZ() + 0.5);
+    }
+
+    /** Standing up: tell the board, so a player who leaves before a game starts gives up their seat. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && passenger instanceof net.minecraft.server.level.ServerPlayer player) {
+            BlockState state = level().getBlockState(chairPos);
+            if (state.getBlock() instanceof MancalaChairBlock) {
+                BlockPos board = MancalaChairBlock.boardMain(level(), chairPos, state);
+                if (board != null && level().getBlockEntity(board) instanceof com.goob472.mancala.blockentity.MancalaBoardBlockEntity be) {
+                    be.onStoodUp(player);
+                }
+            }
+        }
     }
 
     @Override

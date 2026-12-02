@@ -35,13 +35,19 @@ public class MancalaScreen extends Screen {
         betRowY = -1;
         int cx = width / 2;
         int bottom = height - 28;
-        addRenderableWidget(Button.builder(Component.translatable("ui.mancala.from_chair"), b -> onClose())
-                .bounds(cx - 154, bottom, 150, 20).build());
-        boolean watching = BoardView.spectating && BoardView.mySide(be) < 0;
-        addRenderableWidget(Button.builder(Component.translatable(watching ? "ui.mancala.stop_watching" : "ui.mancala.leave"), b -> {
-            if (!watching) ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
-            BoardView.exit();
-        }).bounds(cx + 4, bottom, 150, 20).build());
+        boolean watching = BoardView.spectating;
+        if (watching) {
+            // Watchers aren't in a chair, so there's no look-around view: just a way out.
+            addRenderableWidget(Button.builder(Component.translatable("ui.mancala.stop_watching"), b -> BoardView.exit())
+                    .bounds(cx - 75, bottom, 150, 20).build());
+        } else {
+            addRenderableWidget(Button.builder(Component.translatable("ui.mancala.from_chair"), b -> onClose())
+                    .bounds(cx - 154, bottom, 150, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("ui.mancala.leave"), b -> {
+                ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
+                BoardView.exit();
+            }).bounds(cx + 4, bottom, 150, 20).build());
+        }
         if (be == null) return;
         int me = BoardView.mySide(be);
         int y = 8 + 12 * 4;
@@ -159,7 +165,14 @@ public class MancalaScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (BoardView.mode == BoardView.Mode.TOP) BoardView.mode = BoardView.Mode.CHAIR;
+        if (BoardView.spectating) {          // Esc while watching stops watching
+            BoardView.exit();
+            return;
+        }
+        if (BoardView.mode == BoardView.Mode.TOP) {
+            BoardView.mode = BoardView.Mode.CHAIR;
+            BoardView.faceSeat();   // Look Around starts facing the board
+        }
         BoardView.hovered = -1;
         super.onClose();
     }

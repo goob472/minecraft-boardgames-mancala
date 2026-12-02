@@ -45,7 +45,26 @@ public final class BoardView {
         board = pos.immutable();
         spectating = spectate;
         grace = 40;
+        faceSeatPending = !spectate;
         toTop();
+    }
+
+    /** Turn to face the board once the seat is known (sitting down from the side leaves you looking sideways). */
+    private static boolean faceSeatPending;
+
+    /** Points the seated player straight ahead at the board, looking down at it a little. */
+    public static void faceSeat() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.getVehicle() instanceof SeatEntity seat)) return;
+        float yaw = seat.getYRot();
+        mc.player.setYRot(yaw);
+        mc.player.yRotO = yaw;
+        mc.player.setYHeadRot(yaw);
+        mc.player.yHeadRotO = yaw;
+        mc.player.setYBodyRot(yaw);
+        mc.player.yBodyRotO = yaw;
+        mc.player.setXRot(35f);
+        mc.player.xRotO = 35f;
     }
 
     public static void toTop() {
@@ -148,8 +167,14 @@ public final class BoardView {
         if (mc.player.position().distanceToSqr(Vec3.atCenterOf(board)) > 8 * 8) { exit(); return; }
         if (grace > 0) grace--;
         boolean seated = mc.player.getVehicle() instanceof SeatEntity;
-        if (grace == 0 && !seated && mySide(be) < 0 && !spectating) { exit(); return; }
-        if (spectating && mySide(be) >= 0) spectating = false;   // took a seat after watching
+        if (faceSeatPending && seated) {
+            faceSeat();
+            faceSeatPending = false;
+        }
+        if (spectating && seated) spectating = false;             // took a seat after watching
+        // The board view (and the hidden hotbar) only lasts while you're in a chair or watching from above.
+        if (grace == 0 && !seated && !spectating) { exit(); return; }
+        if (spectating && mode == Mode.CHAIR) { exit(); return; }
         if (mode == Mode.TOP && !(mc.screen instanceof MancalaScreen)) {
             if (mc.screen == null) mode = Mode.CHAIR; // screen closed some other way
         }

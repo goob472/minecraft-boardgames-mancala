@@ -377,17 +377,10 @@ def gen_textures():
                 c = "#55555c"
             im.putpixel((x, y), hexc(c))
     im.save(os.path.join(tdir, "hinge.png"))
-    # marble: white glass bead with a highlight; tinted per marble in the renderer
+    # marble: plain white, tinted per marble in the renderer, so each marble is one solid color
     edir = os.path.join(A, "textures/entity")
     os.makedirs(edir, exist_ok=True)
-    im = Image.new("RGBA", (4, 4))
-    shade = [[255, 235, 220, 200], [235, 220, 205, 190], [220, 205, 190, 175], [200, 190, 175, 165]]
-    for x in range(4):
-        for y in range(4):
-            v = shade[y][x]
-            im.putpixel((x, y), (v, v, v, 255))
-    im.putpixel((0, 0), (255, 255, 255, 255))
-    im.save(os.path.join(edir, "marble.png"))
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(edir, "marble.png"))
     # white texture for highlight quads
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(edir, "white.png"))
 

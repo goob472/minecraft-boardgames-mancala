@@ -31,7 +31,7 @@ public final class BoardStatus {
         switch (be.phase) {
             case WAITING -> {
                 if (me >= 0) out.add(Component.translatable("ui.mancala.waiting", other + 1));
-                else out.add(Component.translatable("ui.mancala.sit_to_play"));
+                else if (be.hasPlayer(0) || be.hasPlayer(1)) out.add(Component.translatable("ui.mancala.watch_waiting", name(be, be.hasPlayer(0) ? 0 : 1)));
             }
             case BETTING -> {
                 int first = be.firstPlayer;
@@ -70,10 +70,13 @@ public final class BoardStatus {
         return out;
     }
 
-    /** One line for someone just looking at a board they're not at: who's playing, the score and whose turn. */
+    /**
+     * One line for someone just looking at a board they're not at: who's playing, the score and whose turn.
+     * Null (nothing shown) while no game is under way.
+     */
     public static Component glance(MancalaBoardBlockEntity be) {
         return switch (be.phase) {
-            case WAITING -> Component.translatable("ui.mancala.sit_to_play");
+            case WAITING -> null;
             case BETTING -> Component.translatable("ui.mancala.glance_betting", name(be, 0), name(be, 1));
             case PLAYING -> Component.empty().append(score(be)).append(Component.literal("   ").append(
                     Component.translatable("ui.mancala.turn_of", name(be, be.turn)).withStyle(ChatFormatting.GRAY)));

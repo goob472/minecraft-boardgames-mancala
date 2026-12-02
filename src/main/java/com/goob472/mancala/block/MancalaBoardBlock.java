@@ -193,14 +193,9 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
         int slot = BoardGeometry.slotAt(local[0], local[1], 0.3);
         ServerPlayer sp = (ServerPlayer) player;
         if (be.sideOf(player.getUUID()) < 0) {
-            double[] pl = BoardGeometry.toLocal(main, state.getValue(FACING), player.position());
-            int preferred = pl[1] > 8 ? 0 : 1;
-            int side = be.canJoin(preferred) ? preferred : be.canJoin(1 - preferred) ? 1 - preferred : -1;
-            if (side >= 0 && be.join(sp, side)) {
-                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.WOOD_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1.2f);
-                ModNetwork.openView(sp, main, false);
-            } else {
-                // Board is full or a game is running: watch it instead.
+            // You join a game by sitting in a chair. Clicking the board only lets you watch, and only when
+            // someone is at the table (an empty board has nothing to watch).
+            if (be.hasPlayer(0) || be.hasPlayer(1)) {
                 ModNetwork.openView(sp, main, true);
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mancala.spectating"), true);
             }

@@ -102,6 +102,7 @@ public class MancalaClient {
         if (!(mc.level.getBlockEntity(main) instanceof MancalaBoardBlockEntity be)) return;
         if (mc.player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(main)) > 36) return;
         Component line = BoardStatus.glance(be);
+        if (line == null) return;   // no game at this board: nothing to show
         int w = mc.font.width(line);
         g.fill(g.guiWidth() / 2 - w / 2 - 4, 4, g.guiWidth() / 2 + w / 2 + 4, 17, 0x90000000);
         g.drawCenteredString(mc.font, line, g.guiWidth() / 2, 7, 0xFFFFFF);
