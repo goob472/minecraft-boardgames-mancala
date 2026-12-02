@@ -1,7 +1,7 @@
 package com.goob472.mancala;
 
 import com.goob472.mancala.block.MancalaBoardBlock;
-import com.goob472.mancala.block.SpruceChairBlock;
+import com.goob472.mancala.block.MancalaChairBlock;
 import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
 import com.goob472.mancala.entity.SeatEntity;
 import com.goob472.mancala.net.ModNetwork;
@@ -38,7 +38,7 @@ public class MancalaMod {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
 
     // One board and one chair block per vanilla wood. ~5 seconds to break by hand (hardness * 1.5 s); no tool is faster.
-    public static final java.util.Map<Wood, DeferredBlock<SpruceChairBlock>> CHAIRS = new java.util.EnumMap<>(Wood.class);
+    public static final java.util.Map<Wood, DeferredBlock<MancalaChairBlock>> CHAIRS = new java.util.EnumMap<>(Wood.class);
     public static final java.util.Map<Wood, DeferredBlock<MancalaBoardBlock>> BOARDS = new java.util.EnumMap<>(Wood.class);
     public static final java.util.Map<Wood, DeferredItem<BlockItem>> BOARD_ITEMS = new java.util.EnumMap<>(Wood.class);
 
@@ -50,7 +50,7 @@ public class MancalaMod {
 
     static {
         for (Wood w : Wood.values()) {
-            DeferredBlock<SpruceChairBlock> chair = BLOCKS.register(w.chairId(), () -> new SpruceChairBlock(woodProps(w).noLootTable()));
+            DeferredBlock<MancalaChairBlock> chair = BLOCKS.register(w.chairId(), () -> new MancalaChairBlock(woodProps(w).noLootTable()));
             DeferredBlock<MancalaBoardBlock> board = BLOCKS.register(w.boardId(), () -> new MancalaBoardBlock(woodProps(w), w, chair));
             CHAIRS.put(w, chair);
             BOARDS.put(w, board);
@@ -60,10 +60,6 @@ public class MancalaMod {
 
     public static final DeferredBlock<MancalaBoardBlock> MANCALA_BOARD = BOARDS.get(Wood.SPRUCE);
     public static final DeferredItem<BlockItem> MANCALA_BOARD_ITEM = BOARD_ITEMS.get(Wood.SPRUCE);
-
-    public static final DeferredBlock<com.goob472.mancala.block.ChairSideBlock> CHAIR_SIDE = BLOCKS.register("chair_side",
-            () -> new com.goob472.mancala.block.ChairSideBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL)
-                    .strength(3.34f, 3.0f).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)));
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MancalaBoardBlockEntity>> BOARD_BE =

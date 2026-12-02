@@ -1,138 +1,273 @@
 {
   "variants": {
-    "cushion=none,facing=north,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_none"
+    "cushion=none,facing=north,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main"
     },
-    "cushion=none,facing=east,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_none",
+    "cushion=none,facing=east,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 90
     },
-    "cushion=none,facing=south,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_none",
+    "cushion=none,facing=south,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 180
     },
-    "cushion=none,facing=west,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_none",
+    "cushion=none,facing=west,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 270
     },
-    "cushion=none,facing=north,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_none"
+    "cushion=none,facing=north,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_main"
     },
-    "cushion=none,facing=east,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_none",
+    "cushion=none,facing=east,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_main",
       "y": 90
     },
-    "cushion=none,facing=south,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_none",
+    "cushion=none,facing=south,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_main",
       "y": 180
     },
-    "cushion=none,facing=west,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_none",
+    "cushion=none,facing=west,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_main",
       "y": 270
     },
-    "cushion=none,facing=north,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_none"
+    "cushion=none,facing=north,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_side"
     },
-    "cushion=none,facing=east,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_none",
+    "cushion=none,facing=east,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_side",
       "y": 90
     },
-    "cushion=none,facing=south,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_none",
+    "cushion=none,facing=south,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_side",
       "y": 180
     },
-    "cushion=none,facing=west,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_none",
+    "cushion=none,facing=west,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_none_side",
       "y": 270
     },
-    "cushion=red,facing=north,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_red"
+    "cushion=none,facing=north,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_main"
     },
-    "cushion=red,facing=east,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_red",
+    "cushion=none,facing=east,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_main",
       "y": 90
     },
-    "cushion=red,facing=south,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_red",
+    "cushion=none,facing=south,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_main",
       "y": 180
     },
-    "cushion=red,facing=west,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_red",
+    "cushion=none,facing=west,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_main",
       "y": 270
     },
-    "cushion=red,facing=north,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_red"
+    "cushion=none,facing=north,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_side"
     },
-    "cushion=red,facing=east,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_red",
+    "cushion=none,facing=east,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_side",
       "y": 90
     },
-    "cushion=red,facing=south,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_red",
+    "cushion=none,facing=south,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_side",
       "y": 180
     },
-    "cushion=red,facing=west,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_red",
+    "cushion=none,facing=west,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_none_side",
       "y": 270
     },
-    "cushion=red,facing=north,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_red"
+    "cushion=none,facing=north,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main"
     },
-    "cushion=red,facing=east,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_red",
+    "cushion=none,facing=east,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 90
     },
-    "cushion=red,facing=south,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_red",
+    "cushion=none,facing=south,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 180
     },
-    "cushion=red,facing=west,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_red",
+    "cushion=none,facing=west,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_none_main",
       "y": 270
     },
-    "cushion=blue,facing=north,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_blue"
+    "cushion=red,facing=north,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main"
     },
-    "cushion=blue,facing=east,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_blue",
+    "cushion=red,facing=east,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
       "y": 90
     },
-    "cushion=blue,facing=south,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_blue",
+    "cushion=red,facing=south,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
       "y": 180
     },
-    "cushion=blue,facing=west,shift=none": {
-      "model": "mancala:block/bamboo_chair_none_blue",
+    "cushion=red,facing=west,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
       "y": 270
     },
-    "cushion=blue,facing=north,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_blue"
+    "cushion=red,facing=north,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_main"
     },
-    "cushion=blue,facing=east,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_blue",
+    "cushion=red,facing=east,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_main",
       "y": 90
     },
-    "cushion=blue,facing=south,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_blue",
+    "cushion=red,facing=south,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_main",
       "y": 180
     },
-    "cushion=blue,facing=west,shift=left": {
-      "model": "mancala:block/bamboo_chair_left_blue",
+    "cushion=red,facing=west,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_main",
       "y": 270
     },
-    "cushion=blue,facing=north,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_blue"
+    "cushion=red,facing=north,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_side"
     },
-    "cushion=blue,facing=east,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_blue",
+    "cushion=red,facing=east,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_side",
       "y": 90
     },
-    "cushion=blue,facing=south,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_blue",
+    "cushion=red,facing=south,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_side",
       "y": 180
     },
-    "cushion=blue,facing=west,shift=right": {
-      "model": "mancala:block/bamboo_chair_right_blue",
+    "cushion=red,facing=west,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_red_side",
+      "y": 270
+    },
+    "cushion=red,facing=north,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_main"
+    },
+    "cushion=red,facing=east,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_main",
+      "y": 90
+    },
+    "cushion=red,facing=south,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_main",
+      "y": 180
+    },
+    "cushion=red,facing=west,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_main",
+      "y": 270
+    },
+    "cushion=red,facing=north,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_side"
+    },
+    "cushion=red,facing=east,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_side",
+      "y": 90
+    },
+    "cushion=red,facing=south,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_side",
+      "y": 180
+    },
+    "cushion=red,facing=west,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_red_side",
+      "y": 270
+    },
+    "cushion=red,facing=north,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main"
+    },
+    "cushion=red,facing=east,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
+      "y": 90
+    },
+    "cushion=red,facing=south,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
+      "y": 180
+    },
+    "cushion=red,facing=west,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_red_main",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main"
+    },
+    "cushion=blue,facing=east,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=main,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_main"
+    },
+    "cushion=blue,facing=east,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_main",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_main",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=main,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_main",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_side"
+    },
+    "cushion=blue,facing=east,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_side",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_side",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=side,shift=left": {
+      "model": "mancala:block/bamboo_chair_left_blue_side",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_main"
+    },
+    "cushion=blue,facing=east,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_main",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_main",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=main,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_main",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_side"
+    },
+    "cushion=blue,facing=east,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_side",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_side",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=side,shift=right": {
+      "model": "mancala:block/bamboo_chair_right_blue_side",
+      "y": 270
+    },
+    "cushion=blue,facing=north,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main"
+    },
+    "cushion=blue,facing=east,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
+      "y": 90
+    },
+    "cushion=blue,facing=south,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
+      "y": 180
+    },
+    "cushion=blue,facing=west,part=side,shift=none": {
+      "model": "mancala:block/bamboo_chair_none_blue_main",
       "y": 270
     }
   }

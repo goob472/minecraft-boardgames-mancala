@@ -92,24 +92,24 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
             int shown = be.pits[slot];
             if (stepping && slot == be.cursor) shown--;   // the newest marble is still in the air
-            drawPile(pose, vc, slot, shown, BoardGeometry.FLOOR_Y, light, slot * 31);
+            drawPile(be, pose, vc, slot, shown, BoardGeometry.FLOOR_Y, light);
         }
         if (sowing) {
             float[] to = center(be.cursor);
             if (!stepping) {
                 // picking the marbles up: the handful rises out of the pit
                 float y = BoardGeometry.FLOOR_Y + (HAND_Y - BoardGeometry.FLOOR_Y) * ease(t);
-                drawHand(pose, vc, to[0], y, to[1], be.hand, light);
+                drawHand(be, pose, vc, to[0], y, to[1], false, light);
             } else if (!dropping) {
                 // carrying the handful (including the marble about to drop) along an arc to the next slot
                 float u = ease(t / 0.5f);
                 float[] from = center(a.prev);
                 float x = from[0] + (to[0] - from[0]) * u, z = from[1] + (to[1] - from[1]) * u;
                 float y = HAND_Y + (float) Math.sin(Math.PI * u) * 0.8f;
-                drawHand(pose, vc, x, y, z, be.hand + 1, light);
+                drawHand(be, pose, vc, x, y, z, true, light);
             } else {
                 float u = (t - 0.5f) / 0.5f;
-                if (be.hand > 0) drawHand(pose, vc, to[0], HAND_Y, to[1], be.hand, light);
+                if (be.hand > 0) drawHand(be, pose, vc, to[0], HAND_Y, to[1], false, light);
                 // one marble falls from the hand into its spot in the slot
                 int idx = be.pits[be.cursor] - 1;
                 List<float[]> spots = MancalaRules.isStore(be.cursor) ? STORE_SPOTS : PIT_SPOTS;
@@ -118,7 +118,7 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
                     float tx = r[0] + sp[0], tz = r[1] + sp[2], ty = BoardGeometry.FLOOR_Y + sp[1];
                     float sx = to[0] - S / 2, sz = to[1] - S / 2;
                     float fall = u * u;
-                    int color = COLORS[Math.floorMod(be.cursor * 31 * 7 + idx * 5 + (idx * idx) % 3, COLORS.length)];
+                    int color = COLORS[be.marbleColor(be.cursor, idx) % COLORS.length];
                     cube(pose, vc, sx + (tx - sx) * u, HAND_Y + (ty - HAND_Y) * fall, sz + (tz - sz) * u, S, color, light);
                 }
             }
@@ -248,23 +248,32 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
         return new float[]{r[0] + r[2] / 2f, r[1] + r[3] / 2f};
     }
 
-    /** The handful of marbles being carried, packed like a pit pile around a centre point. */
-    private static void drawHand(PoseStack pose, VertexConsumer vc, float cx, float y, float cz, int count, int light) {
+    /**
+     * The handful being carried, packed like a pit pile around a centre point, in the marbles' own colors.
+     * With {@code withDropped}, the marble that was just dropped into the cursor slot is still shown in the hand
+     * (it leaves the hand halfway through the step).
+     */
+    private static void drawHand(MancalaBoardBlockEntity be, PoseStack pose, VertexConsumer vc, float cx, float y, float cz,
+                                 boolean withDropped, int light) {
+        java.util.List<Integer> hand = new java.util.ArrayList<>();
+        if (withDropped && be.cursor >= 0 && be.pits[be.cursor] > 0) hand.add(be.marbleColor(be.cursor, be.pits[be.cursor] - 1));
+        for (int i = 0; i < be.hand; i++) hand.add(i < be.handColors.size() ? (int) be.handColors.get(i) : i % COLORS.length);
+        int count = hand.size();
         for (int i = 0; i < count && i < PIT_SPOTS.size(); i++) {
             float[] sp = PIT_SPOTS.get(i);
-            int color = COLORS[Math.floorMod(977 * 7 + i * 5 + (i * i) % 3, COLORS.length)];
+            int color = COLORS[hand.get(i) % COLORS.length];
             cube(pose, vc, cx - 1.375f + sp[0], y + sp[1], cz - 2f + sp[2], S, color, light);
         }
     }
 
-    private static void drawPile(PoseStack pose, VertexConsumer vc, int slot, int count, float baseY, int light, int seed) {
+    private static void drawPile(MancalaBoardBlockEntity be, PoseStack pose, VertexConsumer vc, int slot, int count, float baseY, int light) {
         if (count <= 0) return;
         float[] r = BoardGeometry.slotRect(slot);
         List<float[]> spots = MancalaRules.isStore(slot) ? STORE_SPOTS : PIT_SPOTS;
         // A pit can hold at most 48 marbles (all of them); spots always cover that, so the model count matches the number.
         for (int i = 0; i < count && i < spots.size(); i++) {
             float[] sp = spots.get(i);
-            int color = COLORS[Math.floorMod(seed * 7 + i * 5 + (i * i) % 3, COLORS.length)];
+            int color = COLORS[be.marbleColor(slot, i) % COLORS.length];
             cube(pose, vc, r[0] + sp[0], baseY + sp[1], r[1] + sp[2], S, color, light);
         }
     }

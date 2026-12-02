@@ -250,22 +250,45 @@ def chair_boxes(cushion):
     return b
 
 
-def chair_elements(boxes, dx):
+def clip_box(b, axis, lo, hi):
+    """Part of a box between lo and hi on one axis (0=x, 1=y), dropping the faces on the cut lines, or None."""
+    c = list(b.c)
+    a1, a2 = c[axis], c[axis + 3]
+    n1, n2 = max(a1, lo), min(a2, hi)
+    if n2 <= n1:
+        return None
+    c[axis], c[axis + 3] = n1, n2
+    low_face, high_face = ("west", "east") if axis == 0 else ("down", "up")
+    faces = dict(b.faces)
+    if n1 > a1:
+        faces.pop(low_face, None)
+    if n2 < a2:
+        faces.pop(high_face, None)
+    return Box(*c, faces)
+
+
+def chair_part_elements(boxes, dx, part):
+    """Elements of one block cell of a chair shifted by dx pixels: part 'main' is the chair's own cell,
+    'side' the neighbouring cell it hangs into. Parts above 16 px get their own UV band so every face
+    shows real texture (the top rail used to get a zero-height UV and rendered broken)."""
     els = []
-    for bx in boxes:
-        x1, y1, z1, x2, y2, z2 = bx.c
-        faces = {}
-        for face, (tex, rot) in bx.faces.items():
-            faces[face] = {"texture": tex, "uv": [r4(v) for v in uv(face, x1, y1, z1, x2, y2, z2)]}
-        els.append({"from": [r4(x1 + dx), y1, z1], "to": [r4(x2 + dx), y2, z2], "faces": faces})
-    return els
-
-
-def chair_uv_fix(els):
-    # keep UVs inside 0..16 for parts taller than a block (the back reaches 20 px)
-    for e in els:
-        for f in e["faces"].values():
-            f["uv"] = [max(0, min(16, v)) for v in f["uv"]]
+    cell_lo = 0 if part == "main" else (16 if dx > 0 else -16)
+    for b in boxes:
+        moved = Box(b.c[0] + dx, b.c[1], b.c[2], b.c[3] + dx, b.c[4], b.c[5], b.faces)
+        cut = clip_box(moved, 0, cell_lo, cell_lo + 16)
+        if cut is None:
+            continue
+        for ylo, yhi in ((0, 16), (16, 32)):
+            piece = clip_box(cut, 1, ylo, yhi)
+            if piece is None:
+                continue
+            x1, y1, z1, x2, y2, z2 = piece.c
+            lx1, lx2 = x1 - cell_lo, x2 - cell_lo        # cell-local x for both geometry and UV
+            faces = {}
+            for face, (tex, rot) in piece.faces.items():
+                u = uv(face, lx1, y1 - ylo, z1, lx2, y2 - ylo, z2)
+                faces[face] = {"texture": tex, "uv": [r4(max(0, min(16, v))) for v in u]}
+            els.append({"from": [r4(lx1), y1, z1], "to": [r4(lx2), y2, z2], "faces": faces})
     return els
 
 
@@ -273,24 +296,27 @@ def gen_chair():
     for w in WOODS:
         variants = {}
         for cushion in ("none", "red", "blue"):
+            tex = {"particle": f"minecraft:block/{w}_planks", "planks": f"minecraft:block/{w}_planks"}
+            if cushion != "none":
+                tex["cushion"] = f"minecraft:block/{cushion}_wool"
             for shift, dx in (("none", 0), ("left", -8), ("right", 8)):
-                name = f"{w}_chair_{shift}_{cushion}"
-                tex = {"particle": f"minecraft:block/{w}_planks", "planks": f"minecraft:block/{w}_planks"}
-                if cushion != "none":
-                    tex["cushion"] = f"minecraft:block/{cushion}_wool"
-                write(os.path.join(A, f"models/block/{name}.json"),
-                      {"parent": "minecraft:block/block", "textures": tex,
-                       "elements": chair_uv_fix(chair_elements(chair_boxes(cushion != "none"), dx))})
-                for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-                    v = {"model": f"mancala:block/{name}"}
-                    if rot:
-                        v["y"] = rot
-                    variants[f"cushion={cushion},facing={facing},shift={shift}"] = v
+                for part in (("main",) if shift == "none" else ("main", "side")):
+                    name = f"{w}_chair_{shift}_{cushion}_{part}"
+                    write(os.path.join(A, f"models/block/{name}.json"),
+                          {"parent": "minecraft:block/block", "textures": tex,
+                           "elements": chair_part_elements(chair_boxes(cushion != "none"), dx, part)})
+                    for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                        v = {"model": f"mancala:block/{name}"}
+                        if rot:
+                            v["y"] = rot
+                        variants[f"cushion={cushion},facing={facing},part={part},shift={shift}"] = v
+            # an unshifted chair never has a side part; give it the main model anyway so every state has one
+            for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                v = {"model": f"mancala:block/{w}_chair_none_{cushion}_main"}
+                if rot:
+                    v["y"] = rot
+                variants[f"cushion={cushion},facing={facing},part=side,shift=none"] = v
         write(os.path.join(A, f"blockstates/{w}_chair.json"), {"variants": variants})
-    # invisible other half of a board-centred chair: no geometry, wood particles when broken
-    write(os.path.join(A, "models/block/chair_side.json"), {"textures": {"particle": "minecraft:block/spruce_planks"}})
-    write(os.path.join(A, "blockstates/chair_side.json"),
-          {"variants": {f"facing={f}": {"model": "mancala:block/chair_side"} for f in ("north", "east", "south", "west")}})
 
 
 # ---------------------------------------------------------------- data

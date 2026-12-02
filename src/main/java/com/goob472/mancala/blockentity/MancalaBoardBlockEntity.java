@@ -2,7 +2,7 @@ package com.goob472.mancala.blockentity;
 
 import com.goob472.mancala.MancalaMod;
 import com.goob472.mancala.block.MancalaBoardBlock;
-import com.goob472.mancala.block.SpruceChairBlock;
+import com.goob472.mancala.block.MancalaChairBlock;
 import com.goob472.mancala.entity.SeatEntity;
 import com.goob472.mancala.game.BoardGeometry;
 import com.goob472.mancala.game.MancalaRules;
@@ -47,6 +47,14 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     // ---- synced state
     public final int[] pits = new int[MancalaRules.SLOTS];
+    /**
+     * The color of every marble, per slot, in the order they were dropped there (index into the marble palette).
+     * Marbles keep their color as they are picked up, sown, captured and swept, so the board never reshuffles colors.
+     * Always the same length as {@link #pits}; {@link #handColors} holds the marbles being carried while sowing.
+     */
+    public final java.util.List<java.util.List<Byte>> colors = new java.util.ArrayList<>();
+    public final java.util.List<Byte> handColors = new java.util.ArrayList<>();
+    public static final int PALETTE = 8;
     public Phase phase = Phase.WAITING;
     public final UUID[] players = new UUID[2];
     public final String[] names = {"", ""};
@@ -72,7 +80,38 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     public MancalaBoardBlockEntity(BlockPos pos, BlockState state) {
         super(MancalaMod.BOARD_BE.get(), pos, state);
+        resetBoard();
+    }
+
+    /** Four marbles in every pit, each pit a mix of colors (random per game, fixed while it lasts). */
+    private void resetBoard() {
         MancalaRules.reset(pits);
+        colors.clear();
+        handColors.clear();
+        for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
+            java.util.List<Byte> list = new java.util.ArrayList<>();
+            int start = level != null ? level.random.nextInt(PALETTE) : slot * 3;
+            for (int k = 0; k < pits[slot]; k++) list.add((byte) ((start + k * 3) % PALETTE));
+            colors.add(list);
+        }
+    }
+
+    /** Makes the color lists match the counts (after loading old saves, or counts changed by a command). */
+    private void fixColors() {
+        while (colors.size() < MancalaRules.SLOTS) colors.add(new java.util.ArrayList<>());
+        for (int slot = 0; slot < MancalaRules.SLOTS; slot++) {
+            java.util.List<Byte> list = colors.get(slot);
+            while (list.size() > pits[slot]) list.remove(list.size() - 1);
+            while (list.size() < pits[slot]) list.add((byte) ((slot * 3 + list.size() * 5) % PALETTE));
+        }
+        while (handColors.size() > hand) handColors.remove(handColors.size() - 1);
+        while (handColors.size() < hand) handColors.add((byte) ((handColors.size() * 3 + 1) % PALETTE));
+    }
+
+    /** Moves every marble (with its color) from one slot to another. */
+    private void moveAll(int from, int to) {
+        colors.get(to).addAll(colors.get(from));
+        colors.get(from).clear();
     }
 
     public Direction facing() { return getBlockState().getValue(MancalaBoardBlock.FACING); }
@@ -125,7 +164,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         if (hasPlayer(0) && hasPlayer(1)) startGame();
         else {
             phase = Phase.WAITING;
-            MancalaRules.reset(pits);
+            resetBoard();
             winner = -1;
             sync();
         }
@@ -138,7 +177,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     private void startGame() {
         loadSettings();
-        MancalaRules.reset(pits);
+        resetBoard();
         winner = -1;
         hand = 0;
         cursor = -1;
@@ -245,7 +284,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         if (isCpu()) removeCpu();
         if (phase != Phase.FINISHED) {
             phase = Phase.WAITING;
-            MancalaRules.reset(pits);
+            resetBoard();
             cursor = -1;
             hand = 0;
         }
@@ -277,8 +316,12 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     private void startMove(int slot) {
+        fixColors();
         hand = pits[slot];
         pits[slot] = 0;
+        handColors.clear();
+        handColors.addAll(colors.get(slot));
+        colors.get(slot).clear();
         cursor = slot;
         animTimer = sowTicks + 2;
         landPending = false;
@@ -326,6 +369,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             cursor = MancalaRules.next(cursor, turn);
             pits[cursor]++;
             hand--;
+            colors.get(cursor).add(handColors.isEmpty() ? (byte) 0 : handColors.remove(0));
             landPending = true;
             // Even after the last marble, keep the cursor one more step so clients can animate its drop.
             animTimer = sowTicks;
@@ -336,6 +380,10 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         cursor = -1;
         int storeBefore = pits[MancalaRules.storeOf(turn)];
         MancalaRules.Result r = MancalaRules.resolveLast(pits, turn, last);
+        if (r == MancalaRules.Result.CAPTURE) {
+            moveAll(last, MancalaRules.storeOf(turn));
+            moveAll(MancalaRules.opposite(last), MancalaRules.storeOf(turn));
+        }
         if (r == MancalaRules.Result.EXTRA_TURN) {
             setEvent("event.mancala.extra_turn", turn);
             sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.5f);
@@ -345,6 +393,9 @@ public class MancalaBoardBlockEntity extends BlockEntity {
             sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 1.2f);
         }
         if (MancalaRules.isOver(pits)) {
+            for (int i = 0; i < MancalaRules.SLOTS; i++) {
+                if (!MancalaRules.isStore(i)) moveAll(i, MancalaRules.storeOf(MancalaRules.ownerOf(i)));
+            }
             MancalaRules.sweep(pits);
             int a = pits[MancalaRules.STORE_0], b = pits[MancalaRules.STORE_1];
             finish(a > b ? 0 : b > a ? 1 : 2, null);
@@ -433,7 +484,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     private void seatCpu(Villager v) {
         BlockPos chair = BoardGeometry.chairPos(worldPosition, facing(), cpuSide);
         BlockState cs = level.getBlockState(chair);
-        if (cs.getBlock() instanceof SpruceChairBlock) {
+        if (cs.getBlock() instanceof MancalaChairBlock) {
             SeatEntity seat = SeatEntity.create(level, chair, cs);
             level.addFreshEntity(seat);
             v.startRiding(seat, true);
@@ -492,6 +543,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
     }
 
     private void sync() {
+        fixColors();
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -506,6 +558,10 @@ public class MancalaBoardBlockEntity extends BlockEntity {
 
     private void writeState(CompoundTag tag) {
         tag.putIntArray("Pits", pits);
+        net.minecraft.nbt.ListTag colorTag = new net.minecraft.nbt.ListTag();
+        for (java.util.List<Byte> list : colors) colorTag.add(new net.minecraft.nbt.ByteArrayTag(toBytes(list)));
+        tag.put("Colors", colorTag);
+        tag.putByteArray("HandColors", toBytes(handColors));
         tag.putString("Phase", phase.name());
         for (int s = 0; s < 2; s++) {
             if (players[s] != null) tag.putUUID("P" + s, players[s]);
@@ -534,6 +590,11 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         int[] p = tag.getIntArray("Pits");
         if (p.length == MancalaRules.SLOTS) System.arraycopy(p, 0, pits, 0, p.length);
+        colors.clear();
+        net.minecraft.nbt.ListTag colorTag = tag.getList("Colors", net.minecraft.nbt.Tag.TAG_BYTE_ARRAY);
+        for (int i = 0; i < colorTag.size(); i++) colors.add(fromBytes(((net.minecraft.nbt.ByteArrayTag) colorTag.get(i)).getAsByteArray()));
+        handColors.clear();
+        handColors.addAll(fromBytes(tag.getByteArray("HandColors")));
         try { phase = Phase.valueOf(tag.getString("Phase")); } catch (IllegalArgumentException e) { phase = Phase.WAITING; }
         for (int s = 0; s < 2; s++) {
             players[s] = tag.hasUUID("P" + s) ? tag.getUUID("P" + s) : null;
@@ -557,6 +618,25 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         eventArg = tag.getInt("EvArg");
         eventTime = tag.getLong("EvTime");
         if (tag.hasUUID("CpuVillager")) cpuVillager = tag.getUUID("CpuVillager");
+        fixColors();
+    }
+
+    private static byte[] toBytes(java.util.List<Byte> list) {
+        byte[] b = new byte[list.size()];
+        for (int i = 0; i < b.length; i++) b[i] = list.get(i);
+        return b;
+    }
+
+    private static java.util.List<Byte> fromBytes(byte[] b) {
+        java.util.List<Byte> list = new java.util.ArrayList<>(b.length);
+        for (byte v : b) list.add(v);
+        return list;
+    }
+
+    /** Palette index of marble {@code index} in {@code slot} (0 = first dropped there). */
+    public int marbleColor(int slot, int index) {
+        if (slot < colors.size() && index < colors.get(slot).size()) return colors.get(slot).get(index);
+        return (slot * 3 + index * 5) % PALETTE;
     }
 
     @Override

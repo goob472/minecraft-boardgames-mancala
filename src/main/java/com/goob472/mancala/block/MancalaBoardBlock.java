@@ -147,16 +147,15 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
             BlockPos p = BoardGeometry.chairPos(main, facing, side);
             if (!level.getBlockState(p).canBeReplaced() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
             BlockState chair = chairBlock.get().defaultBlockState()
-                    .setValue(SpruceChairBlock.FACING, side == 0 ? facing : facing.getOpposite())
-                    .setValue(SpruceChairBlock.SHIFT, side == 0 ? SpruceChairBlock.Shift.RIGHT : SpruceChairBlock.Shift.LEFT)
-                    .setValue(SpruceChairBlock.CUSHION, side == 0 ? SpruceChairBlock.Cushion.BLUE : SpruceChairBlock.Cushion.RED)
-                    .setValue(SpruceChairBlock.LINKED, true);
+                    .setValue(MancalaChairBlock.FACING, side == 0 ? facing : facing.getOpposite())
+                    .setValue(MancalaChairBlock.SHIFT, side == 0 ? MancalaChairBlock.Shift.RIGHT : MancalaChairBlock.Shift.LEFT)
+                    .setValue(MancalaChairBlock.CUSHION, side == 0 ? MancalaChairBlock.Cushion.BLUE : MancalaChairBlock.Cushion.RED)
+                    .setValue(MancalaChairBlock.LINKED, true);
             level.setBlock(p, chair, 3);
-            // The chair is centred on the board, so half of it hangs into the next cell: fill that cell too.
-            Direction shift = SpruceChairBlock.shiftDirection(chair);
-            BlockPos side2 = p.relative(shift);
-            if (level.getBlockState(side2).canBeReplaced()) {
-                level.setBlock(side2, MancalaMod.CHAIR_SIDE.get().defaultBlockState().setValue(ChairSideBlock.FACING, shift.getOpposite()), 3);
+            // The chair is centred on the board, so it hangs half a block into the next space: its SIDE part goes there.
+            BlockPos half = p.relative(MancalaChairBlock.shiftDirection(chair));
+            if (level.getBlockState(half).canBeReplaced()) {
+                level.setBlock(half, chair.setValue(MancalaChairBlock.PART, Part.SIDE), 3);
             }
         }
     }
@@ -179,7 +178,7 @@ public class MancalaBoardBlock extends HorizontalDirectionalBlock implements Ent
             for (int side = 0; side < 2; side++) {
                 BlockPos p = BoardGeometry.chairPos(pos, facing, side);
                 BlockState cs = level.getBlockState(p);
-                if (cs.getBlock() instanceof SpruceChairBlock && cs.getValue(SpruceChairBlock.LINKED)) level.removeBlock(p, false);
+                if (cs.getBlock() instanceof MancalaChairBlock && cs.getValue(MancalaChairBlock.LINKED)) level.removeBlock(p, false);
             }
         }
         super.onRemove(state, level, pos, newState, moved);

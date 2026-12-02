@@ -1,7 +1,7 @@
 package com.goob472.mancala.entity;
 
 import com.goob472.mancala.MancalaMod;
-import com.goob472.mancala.block.SpruceChairBlock;
+import com.goob472.mancala.block.MancalaChairBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -28,9 +28,9 @@ public class SeatEntity extends Entity {
     public static SeatEntity create(Level level, BlockPos chair, BlockState state) {
         SeatEntity seat = new SeatEntity(MancalaMod.SEAT.get(), level);
         seat.chairPos = chair.immutable();
-        Vec3 p = SpruceChairBlock.seatPosition(chair, state);
+        Vec3 p = MancalaChairBlock.seatPosition(chair, state);
         seat.setPos(p.x, p.y, p.z);
-        seat.setYRot(state.getValue(SpruceChairBlock.FACING).toYRot());
+        seat.setYRot(state.getValue(MancalaChairBlock.FACING).toYRot());
         return seat;
     }
 
@@ -53,7 +53,7 @@ public class SeatEntity extends Entity {
     public void tick() {
         super.tick();
         if (!level().isClientSide && tickCount > 5) {
-            if (getPassengers().isEmpty() || !(level().getBlockState(chairPos).getBlock() instanceof SpruceChairBlock)) {
+            if (getPassengers().isEmpty() || !(level().getBlockState(chairPos).getBlock() instanceof MancalaChairBlock)) {
                 ejectPassengers();
                 discard();
             }
@@ -69,7 +69,7 @@ public class SeatEntity extends Entity {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         BlockState state = level().getBlockState(chairPos);
-        Direction facing = state.getBlock() instanceof SpruceChairBlock ? state.getValue(SpruceChairBlock.FACING) : Direction.NORTH;
+        Direction facing = state.getBlock() instanceof MancalaChairBlock ? state.getValue(MancalaChairBlock.FACING) : Direction.NORTH;
         Direction[] tries = {facing.getOpposite(), facing.getClockWise(), facing.getCounterClockWise()};
         for (Direction d : tries) {
             BlockPos p = chairPos.relative(d);
