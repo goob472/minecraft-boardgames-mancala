@@ -479,6 +479,7 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         v.setInvulnerable(true);
         v.setPersistenceRequired();
         v.addTag(CPU_TAG);
+        v.getPersistentData().putLong(CPU_BOARD_KEY, worldPosition.asLong());
         v.setCustomName(Component.translatable("entity.mancala.cpu"));
         v.setCustomNameVisible(false);
         v.finalizeSpawn(sl, sl.getCurrentDifficultyAt(chair), MobSpawnType.MOB_SUMMONED, null);
@@ -506,13 +507,22 @@ public class MancalaBoardBlockEntity extends BlockEntity {
         level.playSound(null, chair, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.2f);   // the CPU pulls up its chair
     }
 
+    /** Where a CPU villager remembers its board, so one left behind (crash, lost save) can clean itself up. */
+    public static final String CPU_BOARD_KEY = "mancala_board";
+
+    public boolean isCpuVillager(java.util.UUID id) {
+        return id.equals(cpuVillager);
+    }
+
     private void keepCpuSeated() {
         if (!(level instanceof ServerLevel sl) || cpuVillager == null) return;
         Entity e = sl.getEntity(cpuVillager);
         if (e instanceof Villager v) {
             if (v.getVehicle() == null) seatCpu(v);
+            v.clearFire();              // fire can't hurt it (ServerEvents), so don't leave it burning either
+            v.removeAllEffects();
         } else if (e == null && sl.isPositionEntityTicking(worldPosition)) {
-            // Villager is gone (killed in creative, /kill, ...): end the CPU game.
+            // Villager is gone (removed by another mod or a command): end the CPU game.
             cpuSide = -1;
             cpuVillager = null;
             for (int s = 0; s < 2; s++) if (players[s] == null) names[s] = "";

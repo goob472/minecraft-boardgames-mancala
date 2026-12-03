@@ -46,6 +46,7 @@ public final class BoardView {
         spectating = spectate;
         grace = 40;
         faceSeatPending = !spectate;
+        wasSeated = false;   // so sitting down clears the dismount hint every time
         toTop();
     }
 
