@@ -15,7 +15,7 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (event.getTarget().getTags().contains(MancalaBoardBlockEntity.CPU_TAG)) event.setCanceled(true);
+        if (event.getTarget().getTags().contains(MancalaBoardBlockEntity.CPU_TAG) || seated(event.getEntity())) event.setCanceled(true);
     }
 
     private static boolean isCpu(net.minecraft.world.entity.Entity e) {
@@ -70,6 +70,42 @@ public final class ServerEvents {
         if (board == null || !(e.level().getBlockEntity(board) instanceof MancalaBoardBlockEntity be) || !be.isCpuVillager(e.getUUID())) {
             if (e.getVehicle() instanceof com.goob472.mancala.entity.SeatEntity seat) { e.stopRiding(); seat.discard(); }
             e.discard();
+        }
+    }
+
+    /*
+     * While seated at a board (both views), held items do nothing: no eating, bows, placing blocks or using
+     * items on things, from either hand. Right-clicking the board still plays a pit. These events fire on the
+     * client too, so the client doesn't start an action the server would then refuse.
+     */
+    private static boolean seated(net.minecraft.world.entity.player.Player p) {
+        return p.getVehicle() instanceof com.goob472.mancala.entity.SeatEntity;
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (seated(event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!seated(event.getEntity())) return;
+        if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.goob472.mancala.block.MancalaBoardBlock) {
+            event.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);   // the board itself still works
+        } else {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteractSeated(PlayerInteractEvent.EntityInteract event) {
+        if (seated(event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         }
     }
 
