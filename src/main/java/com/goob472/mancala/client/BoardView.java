@@ -72,6 +72,7 @@ public final class BoardView {
     public static void markTop() {
         mode = Mode.TOP;
         haveMatrices = false;
+        faceSeat();   // every switch of view puts you back facing the board
     }
 
     public static void toTop() {
@@ -84,6 +85,7 @@ public final class BoardView {
     public static void toChair() {
         mode = Mode.CHAIR;
         hovered = -1;
+        faceSeat();
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof MancalaScreen) mc.setScreen(null);
     }
@@ -187,7 +189,7 @@ public final class BoardView {
         if (grace == 0 && !seated && !spectating) { exit(); return; }
         if (spectating && mode == Mode.CHAIR) { exit(); return; }
         if (mode == Mode.TOP && !(mc.screen instanceof MancalaScreen)) {
-            if (mc.screen == null) mode = Mode.CHAIR; // screen closed some other way
+            if (mc.screen == null) { mode = Mode.CHAIR; faceSeat(); } // screen closed some other way
         }
         if (mode == Mode.CHAIR) {
             hovered = -1;
