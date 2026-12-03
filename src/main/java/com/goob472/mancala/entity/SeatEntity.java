@@ -11,7 +11,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -62,8 +61,8 @@ public class SeatEntity extends Entity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
-        // Villagers get a sitting pose from VillagerModelMixin; lower them so their hips rest on the cushion.
-        return new Vec3(0, passenger instanceof AbstractVillager ? -0.72 : 0, 0);
+        // Riders sit at vanilla height; the CPU villager is drawn lower on the client (SeatedVillager).
+        return Vec3.ZERO;
     }
 
     @Override

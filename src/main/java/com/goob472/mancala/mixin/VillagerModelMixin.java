@@ -12,8 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Villagers have no sitting pose. When one is in a Mancala chair (the CPU player), bend its legs forward at the hip
- * and hide the long robe (it would hang straight through the seat), so it sits like a player does.
+ * Vanilla villagers have no sitting pose. When one is in a Mancala chair (the CPU player), bend its legs forward at
+ * the hip and hide the long robe (it would hang straight through the seat), so it sits like a player does.
+ * SeatedVillager lowers it onto the cushion, and keeps Fresh Animations' model off seated villagers.
  */
 @Mixin(VillagerModel.class)
 public abstract class VillagerModelMixin {

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
@@ -35,10 +36,14 @@ public class MancalaClient {
         modBus.addListener(MancalaClient::registerRenderers);
         modBus.addListener(MancalaClient::registerKeys);
         modBus.addListener(MancalaClient::registerLayers);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(SeatedVillager::hookEntityModelFeatures));
         NeoForge.EVENT_BUS.addListener(MancalaClient::onTick);
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderHand);
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLayer);
+        // last in line and only if nobody cancelled, so the matching Post (which undoes the shift) always follows
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, (RenderLivingEvent.Pre<?, ?> e) -> SeatedVillager.pre(e));
+        NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> e) -> SeatedVillager.post(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) -> {
             if (BoardView.mode == BoardView.Mode.TOP) e.setCanceled(true);
         });
