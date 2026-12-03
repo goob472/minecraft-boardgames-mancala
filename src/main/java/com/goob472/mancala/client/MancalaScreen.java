@@ -41,15 +41,10 @@ public class MancalaScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.stop_watching"), b -> BoardView.exit())
                     .bounds(cx - 75, bottom, 150, 20).build());
         } else {
-            // Esc (or a controller's back button) switches between this view and looking around from the chair,
-            // so the game menu has its own button here.
-            addRenderableWidget(Button.builder(Component.translatable("menu.game"),
-                    b -> minecraft.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))
-                    .bounds(cx - 154, bottom, 150, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.leave"), b -> {
                 ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
                 BoardView.exit();
-            }).bounds(cx + 4, bottom, 150, 20).build());
+            }).bounds(cx - 75, bottom, 150, 20).build());
         }
         if (be == null) return;
         int me = BoardView.mySide(be);
@@ -150,7 +145,9 @@ public class MancalaScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (MancalaClient.TOGGLE_VIEW.matches(keyCode, scanCode)) {
-            onClose();
+            BoardView.hovered = -1;
+            if (BoardView.spectating) BoardView.exit();   // watchers have no chair to look around from
+            else BoardView.toChair();
             return true;
         }
         // Keys 1-6 play your pits from left to right as you see them.
@@ -166,18 +163,15 @@ public class MancalaScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /**
+     * Whatever closes a screen (Esc, a controller's back button, a rebound key from another mod) opens the normal
+     * pause menu instead, the same as it would anywhere else in the game. Leaving the pause menu comes back here.
+     * No key is checked: this follows whatever the player and their mods use to close screens.
+     */
     @Override
     public void onClose() {
-        if (BoardView.spectating) {          // Esc while watching stops watching
-            BoardView.exit();
-            return;
-        }
-        if (BoardView.mode == BoardView.Mode.TOP) {
-            BoardView.mode = BoardView.Mode.CHAIR;
-            BoardView.faceSeat();   // Look Around starts facing the board
-        }
         BoardView.hovered = -1;
-        super.onClose();
+        minecraft.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
     }
 
     @Override

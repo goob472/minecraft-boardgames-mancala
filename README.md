@@ -47,7 +47,7 @@ If the spot doesn't fit, a chat message says what is missing. The chairs only co
 - When you're alone, press **Play Against CPU** and a villager sits down in the other chair.
 - The first player is picked at random. Before the game starts they may **bet 0–5 emeralds or diamonds**. The amount is capped at what both players can cover. The other player accepts or declines (declining cancels the game). The winner takes the pot. CPU games have no bets.
 - **Click a pit** on your side, or press **1–6** (your pits from left to right), to sow its marbles.
-- **Esc** (or a controller's back button, or **V**) switches between the top-down view and free look from your chair. The top-down view has a **Game Menu** button for the usual pause menu.
+- **V** switches between the top-down view and free look from your chair, turning you to face the board each time. **Esc** opens the normal pause menu in either view.
 - **Leave Game** is how you get up from the chair (sneaking doesn't stand you up). Getting up in any way (Leave Game, dying, logging out) ends your game: a game in progress is forfeited, any bet not yet played is returned, and a CPU opponent leaves.
 - **Watching:** look at a board to see who's playing, the score and whose turn it is. Right-click a board you can't join to watch it from above. **Stop Watching** ends that.
 

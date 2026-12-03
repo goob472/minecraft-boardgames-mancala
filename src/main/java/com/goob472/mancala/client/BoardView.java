@@ -189,7 +189,8 @@ public final class BoardView {
         if (grace == 0 && !seated && !spectating) { exit(); return; }
         if (spectating && mode == Mode.CHAIR) { exit(); return; }
         if (mode == Mode.TOP && !(mc.screen instanceof MancalaScreen)) {
-            if (mc.screen == null) { mode = Mode.CHAIR; faceSeat(); } // screen closed some other way
+            // back from the pause menu (or the screen closed some other way): reopen the top-down view
+            if (mc.screen == null) mc.setScreen(new MancalaScreen());
         }
         if (mode == Mode.CHAIR) {
             hovered = -1;
