@@ -18,6 +18,16 @@ import net.minecraft.world.phys.Vec3;
 /** Invisible entity that a player or the CPU villager rides while sitting in a chair. */
 public class SeatEntity extends Entity {
     private BlockPos chairPos = BlockPos.ZERO;
+    /** Set while the mod itself stands a rider up; otherwise sneaking can't dismount (ServerEvents). */
+    private boolean releasing;
+
+    public boolean isReleasing() { return releasing; }
+
+    /** Stands the rider up: the Leave Game button, or the chair going away. */
+    public void release(Entity rider) {
+        releasing = true;
+        try { rider.stopRiding(); } finally { releasing = false; }
+    }
 
     public SeatEntity(EntityType<? extends SeatEntity> type, Level level) {
         super(type, level);
@@ -53,6 +63,7 @@ public class SeatEntity extends Entity {
         super.tick();
         if (!level().isClientSide && tickCount > 5) {
             if (getPassengers().isEmpty() || !(level().getBlockState(chairPos).getBlock() instanceof MancalaChairBlock)) {
+                releasing = true;
                 ejectPassengers();
                 discard();
             }

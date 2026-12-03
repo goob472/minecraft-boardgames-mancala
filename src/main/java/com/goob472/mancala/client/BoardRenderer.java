@@ -327,32 +327,39 @@ public class BoardRenderer implements BlockEntityRenderer<MancalaBoardBlockEntit
 
     /** Outline that follows the pit's rounded-rectangle rim (corner radius from the model: 0.75 px pits, 1 px stores). */
     private static void drawOutline(PoseStack pose, MultiBufferSource buffers, int slot, int rgb) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        // A flat band lying on the board (GL lines are always hairline-thin), from the rim outwards.
+        VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
         PoseStack.Pose p = pose.last();
         float[] r = BoardGeometry.slotRect(slot);
-        float m = 0.05f, rad = (MancalaRules.isStore(slot) ? 1.0f : 0.75f) + m;
-        float x1 = r[0] - m, z1 = r[1] - m, x2 = r[0] + r[2] + m, z2 = r[1] + r[3] + m, y = BoardGeometry.TOP_Y + 0.05f;
+        float w = OUTLINE_WIDTH, rad = MancalaRules.isStore(slot) ? 1.0f : 0.75f;
+        float x1 = r[0], z1 = r[1], x2 = r[0] + r[2], z2 = r[1] + r[3], y = BoardGeometry.TOP_Y + 0.05f;
         // corner centres, walked clockwise starting at the top-left corner
         float[][] c = {{x1 + rad, z1 + rad, 180}, {x2 - rad, z1 + rad, 270}, {x2 - rad, z2 - rad, 0}, {x1 + rad, z2 - rad, 90}};
         int seg = 6;
-        float px = Float.NaN, pz = 0, fx = 0, fz = 0;
+        int cr = rgb >> 16 & 255, cg = rgb >> 8 & 255, cb = rgb & 255;
+        float pix = Float.NaN, piz = 0, pox = 0, poz = 0, fix = 0, fiz = 0, fox = 0, foz = 0;
         for (float[] k : c) {
             for (int i = 0; i <= seg; i++) {
                 double ang = Math.toRadians(k[2] + 90.0 * i / seg);
-                float x = k[0] + (float) Math.cos(ang) * rad, z = k[1] + (float) Math.sin(ang) * rad;
-                if (Float.isNaN(px)) { fx = x; fz = z; } else line(p, vc, px, y, pz, x, y, z, rgb);
-                px = x;
-                pz = z;
+                float cos = (float) Math.cos(ang), sin = (float) Math.sin(ang);
+                float ix = k[0] + cos * rad, iz = k[1] + sin * rad, ox = k[0] + cos * (rad + w), oz = k[1] + sin * (rad + w);
+                if (Float.isNaN(pix)) { fix = ix; fiz = iz; fox = ox; foz = oz; }
+                else band(p, vc, pix, piz, pox, poz, ix, iz, ox, oz, y, cr, cg, cb);
+                pix = ix; piz = iz; pox = ox; poz = oz;
             }
         }
-        line(p, vc, px, y, pz, fx, y, fz, rgb);
+        band(p, vc, pix, piz, pox, poz, fix, fiz, fox, foz, y, cr, cg, cb);
     }
 
-    private static void line(PoseStack.Pose p, VertexConsumer vc, float x1, float y1, float z1, float x2, float y2, float z2, int rgb) {
-        float dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-        vc.addVertex(p, x1, y1, z1).setColor(r, g, b, 255).setNormal(p, dx / len, dy / len, dz / len);
-        vc.addVertex(p, x2, y2, z2).setColor(r, g, b, 255).setNormal(p, dx / len, dy / len, dz / len);
+    /** Outline thickness in board pixels. */
+    private static final float OUTLINE_WIDTH = 0.3f;
+
+    private static void band(PoseStack.Pose p, VertexConsumer vc, float ax, float az, float aox, float aoz,
+                             float bx, float bz, float box, float boz, float y, int r, int g, int b) {
+        vc.addVertex(p, ax, y, az).setColor(r, g, b, 255);
+        vc.addVertex(p, aox, y, aoz).setColor(r, g, b, 255);
+        vc.addVertex(p, box, y, boz).setColor(r, g, b, 255);
+        vc.addVertex(p, bx, y, bz).setColor(r, g, b, 255);
     }
 
     @Override

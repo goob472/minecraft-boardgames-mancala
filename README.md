@@ -48,7 +48,7 @@ If the spot doesn't fit, a chat message says what is missing. The chairs only co
 - The first player is picked at random. Before the game starts they may **bet 0–5 emeralds or diamonds**. The amount is capped at what both players can cover. The other player accepts or declines (declining cancels the game). The winner takes the pot. CPU games have no bets.
 - **Click a pit** on your side, or press **1–6** (your pits from left to right), to sow its marbles.
 - **Esc** (or **V**) switches from the top-down view to free look from your chair, and **V** goes back to the top-down view.
-- **Leave Game** stands you up. Leaving a game in progress forfeits it.
+- **Leave Game** is how you get up from the chair (sneaking doesn't stand you up). Leaving a game in progress forfeits it.
 - **Watching:** look at a board to see who's playing, the score and whose turn it is. Right-click a board you can't join to watch it from above. **Stop Watching** ends that.
 
 ### Rules (Kalah)

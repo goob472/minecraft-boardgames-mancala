@@ -272,9 +272,9 @@ public class MancalaBoardBlockEntity extends BlockEntity {
                 rosterChanged();
             }
             case A_LEAVE -> {
-                if (side < 0) return;
-                leave(side, true);
-                if (player.getVehicle() instanceof SeatEntity) player.stopRiding();
+                if (side >= 0) leave(side, true);
+                // Leave Game is the only way out of a chair
+                if (player.getVehicle() instanceof SeatEntity seat) seat.release(player);
             }
             default -> {}
         }

@@ -128,7 +128,7 @@ public class MancalaScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         if (be != null) BoardStatus.drawPopup(g, font, be, width, 8 + 12 * 4 + 6);
         boolean watching = be != null && BoardView.mySide(be) < 0;
-        g.drawCenteredString(font, Component.translatable(watching ? "ui.mancala.watch_hint" : "ui.mancala.top_hint"), width / 2, height - 40, 0xA0A0A0);
+        if (watching) g.drawCenteredString(font, Component.translatable("ui.mancala.watch_hint"), width / 2, height - 40, 0xA0A0A0);
     }
 
     @Override

@@ -159,6 +159,8 @@ public final class BoardView {
     }
 
     // ------------------------------------------------------------------ tick
+    private static boolean wasSeated;
+
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mode == Mode.NONE || mc.player == null) return;
@@ -167,6 +169,9 @@ public final class BoardView {
         if (mc.player.position().distanceToSqr(Vec3.atCenterOf(board)) > 8 * 8) { exit(); return; }
         if (grace > 0) grace--;
         boolean seated = mc.player.getVehicle() instanceof SeatEntity;
+        // Chairs are left with the Leave Game button, not by sneaking: clear vanilla's "Press Shift to Dismount".
+        if (seated && !wasSeated) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
+        wasSeated = seated;
         if (faceSeatPending && seated) {
             faceSeat();
             faceSeatPending = false;
