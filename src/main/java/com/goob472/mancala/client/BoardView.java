@@ -68,10 +68,15 @@ public final class BoardView {
         mc.player.xRotO = 35f;
     }
 
-    public static void toTop() {
-        if (board == null) return;
+    /** Switches to the top-down view without opening its screen (the caller is opening it). */
+    public static void markTop() {
         mode = Mode.TOP;
         haveMatrices = false;
+    }
+
+    public static void toTop() {
+        if (board == null) return;
+        markTop();
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof MancalaScreen)) mc.setScreen(new MancalaScreen());
     }

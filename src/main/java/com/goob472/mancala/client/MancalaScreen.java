@@ -41,11 +41,15 @@ public class MancalaScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.stop_watching"), b -> BoardView.exit())
                     .bounds(cx - 75, bottom, 150, 20).build());
         } else {
-            // Esc (or the view key) still switches to looking around from the chair.
+            // Esc (or a controller's back button) switches between this view and looking around from the chair,
+            // so the game menu has its own button here.
+            addRenderableWidget(Button.builder(Component.translatable("menu.game"),
+                    b -> minecraft.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))
+                    .bounds(cx - 154, bottom, 150, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("ui.mancala.leave"), b -> {
                 ModNetwork.send(BoardView.board, MancalaBoardBlockEntity.A_LEAVE, 0);
                 BoardView.exit();
-            }).bounds(cx - 75, bottom, 150, 20).build());
+            }).bounds(cx + 4, bottom, 150, 20).build());
         }
         if (be == null) return;
         int me = BoardView.mySide(be);

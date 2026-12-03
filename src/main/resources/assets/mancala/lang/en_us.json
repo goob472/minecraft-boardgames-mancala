@@ -35,7 +35,7 @@
   "ui.mancala.cancelled": "Game cancelled",
   "ui.mancala.new_game": "New Game",
   "ui.mancala.leave": "Leave Game",
-  "ui.mancala.chair_hint": "Press %s for the top-down view",
+  "ui.mancala.chair_hint": "Press Esc or %s for the top-down view",
   "event.mancala.first": "%s goes first",
   "event.mancala.extra_turn": "Extra turn for %s!",
   "event.mancala.capture": "%s captured %s marbles!",

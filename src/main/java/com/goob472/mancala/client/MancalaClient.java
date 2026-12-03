@@ -41,6 +41,7 @@ public class MancalaClient {
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderHand);
         NeoForge.EVENT_BUS.addListener(MancalaClient::onRenderLayer);
+        NeoForge.EVENT_BUS.addListener(MancalaClient::onScreenOpening);
         // last in line and only if nobody cancelled, so the matching Post (which undoes the shift) always follows
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, (RenderLivingEvent.Pre<?, ?> e) -> SeatedVillager.pre(e));
         NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> e) -> SeatedVillager.post(e));
@@ -73,6 +74,20 @@ public class MancalaClient {
     private static void onRenderLevel(RenderLevelStageEvent e) {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && BoardView.mode == BoardView.Mode.TOP) {
             BoardView.captureMatrices(e.getProjectionMatrix(), e.getModelViewMatrix(), e.getCamera().getPosition());
+        }
+    }
+
+    /**
+     * Looking around from the chair, Esc (or a controller's back button, which opens the same game menu) goes back
+     * to the top-down view instead. The game menu is a button there. Losing window focus still pauses as usual.
+     */
+    private static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.PauseScreen && e.getCurrentScreen() == null
+                && BoardView.mode == BoardView.Mode.CHAIR && BoardView.board != null && mc.isWindowActive()
+                && mc.player != null && mc.player.getVehicle() instanceof com.goob472.mancala.entity.SeatEntity) {
+            BoardView.markTop();
+            e.setNewScreen(new MancalaScreen());
         }
     }
 

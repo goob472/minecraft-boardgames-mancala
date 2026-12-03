@@ -73,6 +73,23 @@ public final class ServerEvents {
         }
     }
 
+    /** Dying or logging out while seated ends your game, the same as Leave Game. */
+    @SubscribeEvent
+    public static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) standUp(player);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) standUp(player);
+    }
+
+    private static void standUp(net.minecraft.server.level.ServerPlayer player) {
+        if (player.getVehicle() instanceof com.goob472.mancala.entity.SeatEntity seat) {
+            seat.release(player);   // SeatEntity tells the board, which ends the game for this player
+        }
+    }
+
     /** Sneaking doesn't get you out of a Mancala chair: the Leave Game button does. */
     @SubscribeEvent
     public static void onDismount(net.neoforged.neoforge.event.entity.EntityMountEvent event) {

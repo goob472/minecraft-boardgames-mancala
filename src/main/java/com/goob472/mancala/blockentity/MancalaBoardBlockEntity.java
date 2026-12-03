@@ -138,10 +138,14 @@ public class MancalaBoardBlockEntity extends BlockEntity {
      * A player got up from their chair. Before a game starts (or after it ends) that frees the seat; during a bet or a
      * game they stay in it and can sit back down (the away timeout covers anyone who wanders off).
      */
+    /**
+     * The player is out of their chair, however it happened: Leave Game, death, logging out, a teleport, the
+     * chair breaking. That ends their part in the game: a game in progress is forfeited, bets before it starts are
+     * returned, and a CPU opponent leaves with them.
+     */
     public void onStoodUp(ServerPlayer player) {
         int side = sideOf(player.getUUID());
-        if (side < 0 || phase == Phase.BETTING || phase == Phase.PLAYING) return;
-        leave(side, true);
+        if (side >= 0) leave(side, true);
     }
 
     /** True if a new player could take this side right now (no game running, seat free, not the CPU's). */
