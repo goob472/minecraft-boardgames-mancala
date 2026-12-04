@@ -2,8 +2,6 @@ package com.goob472.mancala.client;
 
 import com.goob472.mancala.MancalaMod;
 import com.goob472.mancala.blockentity.MancalaBoardBlockEntity;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -15,26 +13,21 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 @Mod(value = MancalaMod.MODID, dist = Dist.CLIENT)
 public class MancalaClient {
-    public static final KeyMapping TOGGLE_VIEW = new KeyMapping("key.mancala.toggle_view", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.mancala");
-
     public MancalaClient(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         // Settings screen from the Mods menu (server settings are editable here in single player).
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modBus.addListener(MancalaClient::registerRenderers);
-        modBus.addListener(MancalaClient::registerKeys);
         modBus.addListener(MancalaClient::registerLayers);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(SeatedVillager::hookEntityModelFeatures));
         NeoForge.EVENT_BUS.addListener(MancalaClient::onTick);
@@ -54,10 +47,6 @@ public class MancalaClient {
         e.registerEntityRenderer(MancalaMod.SEAT.get(), NoopRenderer::new);
     }
 
-    private static void registerKeys(RegisterKeyMappingsEvent e) {
-        e.register(TOGGLE_VIEW);
-    }
-
     private static void registerLayers(RegisterGuiLayersEvent e) {
         e.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(MancalaMod.MODID, "board_hud"),
                 (g, delta) -> renderHud(g));
@@ -65,10 +54,8 @@ public class MancalaClient {
 
     private static void onTick(ClientTickEvent.Post e) {
         BoardView.tick();
-        ControlFlexPause.tick();
-        while (TOGGLE_VIEW.consumeClick()) {
-            if (BoardView.mode == BoardView.Mode.CHAIR && BoardView.board != null) BoardView.toTop();
-        }
+        ControlFlexInput.tick();
+        BoardView.sneakTick();
     }
 
     private static void onRenderLevel(RenderLevelStageEvent e) {
@@ -130,7 +117,7 @@ public class MancalaClient {
         }
     }
 
-    /** From-the-chair HUD: status at the top, hint to go back to the top-down view. */
+    /** From-the-chair HUD: the game status at the top. */
     private static void renderHud(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (BoardView.mode == BoardView.Mode.NONE) { renderGlance(g, mc); return; }
@@ -141,8 +128,6 @@ public class MancalaClient {
         int w = g.guiWidth();
         int top = 6;
         for (int i = 0; i < lines.size(); i++) g.drawCenteredString(mc.font, lines.get(i), w / 2, top + i * 12, 0xFFFFFF);
-        g.drawCenteredString(mc.font, Component.translatable("ui.mancala.chair_hint", TOGGLE_VIEW.getTranslatedKeyMessage()),
-                w / 2, top + lines.size() * 12 + 2, 0xA0A0A0);
-        BoardStatus.drawPopup(g, mc.font, be, w, top + lines.size() * 12 + 18);
+        BoardStatus.drawPopup(g, mc.font, be, w, top + lines.size() * 12 + 6);
     }
 }

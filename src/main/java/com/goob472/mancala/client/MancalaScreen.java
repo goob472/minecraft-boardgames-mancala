@@ -144,12 +144,6 @@ public class MancalaScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (MancalaClient.TOGGLE_VIEW.matches(keyCode, scanCode)) {
-            BoardView.hovered = -1;
-            if (BoardView.spectating) BoardView.exit();   // watchers have no chair to look around from
-            else BoardView.toChair();
-            return true;
-        }
         // Keys 1-6 play your pits from left to right as you see them.
         MancalaBoardBlockEntity be = BoardView.be();
         int me = BoardView.mySide(be);
@@ -170,6 +164,11 @@ public class MancalaScreen extends Screen {
      */
     @Override
     public void onClose() {
+        // A controller button that is both "back" and the player's sneak (Control Flex: B) switches views instead.
+        if (ControlFlexInput.sneakHeld()) {
+            BoardView.toggleView();
+            return;
+        }
         BoardView.hovered = -1;
         minecraft.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
     }

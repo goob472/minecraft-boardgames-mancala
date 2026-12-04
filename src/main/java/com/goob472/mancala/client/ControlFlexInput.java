@@ -9,13 +9,13 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /**
- * Control Flex (controller mod) opens the pause menu with its pause button only while no screen is open, and the
- * top-down board view is a screen. So while that view is open, watch the player's own pause binding (whatever
- * buttons they set it to in Control Flex) and open the normal pause menu when it's pressed. Control Flex is optional
- * and reached by reflection; if anything about it changes, this quietly turns itself off.
+ * Control Flex (controller mod) only acts on its gameplay bindings while no screen is open, and the top-down board
+ * view is a screen. So while that view is open, this reads the player's own Control Flex bindings (whatever buttons
+ * they set) for pause, which opens the normal pause menu, and for sneak, which switches views (BoardView).
+ * Control Flex is optional and reached by reflection; if anything about it changes, this quietly turns itself off.
  */
-public final class ControlFlexPause {
-    private ControlFlexPause() {}
+public final class ControlFlexInput {
+    private ControlFlexInput() {}
 
     private static boolean ready, failed;
     private static Method getBindingRegistry, getEffectiveBinding, isBound, getControllerButtons, getTriggerMode;
@@ -31,7 +31,7 @@ public final class ControlFlexPause {
         try {
             Object registry = getBindingRegistry.invoke(null);
             Object binding = registry == null ? null : getEffectiveBinding.invoke(registry, "sys_pause", "main");
-            pressed = binding != null && pausePressed(binding);
+            pressed = binding != null && bindingHeld(binding);
             if (pressed) heldTicks++;
             if (binding != null) {
                 // Follow the binding's own trigger, as Control Flex does in normal play (its default is a long press).
@@ -82,13 +82,27 @@ public final class ControlFlexPause {
             return true;
         } catch (Throwable t) {
             failed = true;
-            MancalaMod.LOGGER.warn("Control Flex found but its pause binding couldn't be read; pause from the board view uses Back instead", t);
+            MancalaMod.LOGGER.warn("Control Flex found but its bindings couldn't be read; Mancala's controller support for it is off", t);
             return false;
         }
     }
 
-    /** True while every button of the player's Control Flex pause binding is held. */
-    private static boolean pausePressed(Object binding) throws Exception {
+    /** True while every button of the player's Control Flex sneak binding is held (false without Control Flex). */
+    public static boolean sneakHeld() {
+        if (failed || (!ready && !init())) return false;
+        try {
+            Object registry = getBindingRegistry.invoke(null);
+            Object binding = registry == null ? null : getEffectiveBinding.invoke(registry, "sneak", "main");
+            return binding != null && bindingHeld(binding);
+        } catch (Throwable t) {
+            failed = true;
+            MancalaMod.LOGGER.warn("Control Flex support turned off", t);
+            return false;
+        }
+    }
+
+    /** True while every button of a Control Flex binding is held. */
+    private static boolean bindingHeld(Object binding) throws Exception {
         if (!(Boolean) isBound.invoke(binding)) return false;
         Object provider = getInputProvider.invoke(null);
         Object state = provider == null ? null : getControllerState.invoke(provider);

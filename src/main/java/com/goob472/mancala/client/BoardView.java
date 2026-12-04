@@ -47,6 +47,7 @@ public final class BoardView {
         grace = 40;
         faceSeatPending = !spectate;
         wasSeated = false;   // so sitting down clears the dismount hint every time
+        toggleLatch = true;  // a sneak still held from before sitting down doesn't switch views
         toTop();
     }
 
@@ -97,6 +98,44 @@ public final class BoardView {
         hovered = -1;
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof MancalaScreen) mc.setScreen(null);
+    }
+
+    /** Set by a view switch, cleared once sneak is let go: one switch per press. */
+    private static boolean toggleLatch;
+
+    /**
+     * The player's sneak control switches between the top-down view and looking around: the keyboard or mouse
+     * binding from the Controls menu, or the sneak button in Control Flex.
+     */
+    public static void sneakTick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (!sneakHeld(mc)) { toggleLatch = false; return; }
+        if (mode == Mode.CHAIR && mc.screen == null || mode == Mode.TOP && mc.screen instanceof MancalaScreen) toggleView();
+    }
+
+    public static void toggleView() {
+        if (toggleLatch || board == null) return;
+        toggleLatch = true;
+        hovered = -1;
+        if (mode == Mode.TOP) {
+            if (spectating) exit();   // watchers have no chair to look around from
+            else toChair();
+        } else if (mode == Mode.CHAIR) {
+            toTop();
+        }
+    }
+
+    private static boolean sneakHeld(Minecraft mc) {
+        // The key itself, not the mapping's state: screens don't update mappings, and "toggle sneak" keeps it on.
+        com.mojang.blaze3d.platform.InputConstants.Key key = mc.options.keyShift.getKey();
+        long window = mc.getWindow().getWindow();
+        boolean down = switch (key.getType()) {
+            case KEYSYM -> key.getValue() != -1 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, key.getValue());
+            case MOUSE -> org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            default -> false;
+        };
+        return down || ControlFlexInput.sneakHeld();
     }
 
     public static MancalaBoardBlockEntity be() {
