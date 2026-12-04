@@ -87,6 +87,5 @@
   "ui.mancala.glance_betting": "%s and %s are agreeing on a bet",
   "ui.mancala.glance_hint": "Right-click the board to watch",
   "event.mancala.forfeit_away": "%s wins: %s was away too long",
-  "ui.mancala.wins_forfeit": "%s wins by forfeit",
   "ui.mancala.watch_waiting": "%s is waiting for an opponent"
 }

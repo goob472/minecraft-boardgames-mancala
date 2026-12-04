@@ -72,7 +72,7 @@ public final class BoardStatus {
 
     /**
      * One line for someone just looking at a board they're not at: who's playing, the score and whose turn.
-     * Null (nothing shown) while no game is under way.
+     * Null (nothing shown) while no game is under way, including after one has finished.
      */
     public static Component glance(MancalaBoardBlockEntity be) {
         return switch (be.phase) {
@@ -80,11 +80,7 @@ public final class BoardStatus {
             case BETTING -> Component.translatable("ui.mancala.glance_betting", name(be, 0), name(be, 1));
             case PLAYING -> Component.empty().append(score(be)).append(Component.literal("   ").append(
                     Component.translatable("ui.mancala.turn_of", name(be, be.turn)).withStyle(ChatFormatting.GRAY)));
-            case FINISHED -> be.eventKey.startsWith("event.mancala.forfeit")
-                    ? Component.translatable("ui.mancala.wins_forfeit", name(be, be.winner))
-                    : Component.empty().append(be.winner == 2 ? Component.translatable("ui.mancala.draw")
-                    : Component.translatable("ui.mancala.wins", name(be, be.winner))).append("   ").append(score(be));
-            case CANCELLED -> Component.translatable("ui.mancala.cancelled");
+            case FINISHED, CANCELLED -> null;   // the game is over: nothing to show passers-by
         };
     }
 

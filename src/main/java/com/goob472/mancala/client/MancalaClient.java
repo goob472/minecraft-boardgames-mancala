@@ -65,6 +65,7 @@ public class MancalaClient {
 
     private static void onTick(ClientTickEvent.Post e) {
         BoardView.tick();
+        ControlFlexPause.tick();
         while (TOGGLE_VIEW.consumeClick()) {
             if (BoardView.mode == BoardView.Mode.CHAIR && BoardView.board != null) BoardView.toTop();
         }
